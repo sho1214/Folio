@@ -362,13 +362,16 @@
       </button>
       <span id="mm-fs-title" class="text-sm font-medium text-ink truncate max-w-[45%]"></span>
       <div class="flex items-center gap-2">
+        <button onclick="resetMindmapZoom()" id="mm-zoom-label" class="text-[11px] font-mono text-inkMuted hover:text-ink bg-canvas border border-line px-2 py-1 rounded-lg">100%</button>
         <button onclick="toggleMindmapTextEditor()" id="mm-fs-edit-toggle" class="text-xs text-inkSub hover:text-ink bg-surfaceSub px-3 py-1.5 rounded-lg">テキスト</button>
         <button onclick="saveMindmapFromFullscreen()" id="mm-fs-save-btn" class="hidden bg-ink text-surface text-xs font-medium px-3.5 py-1.5 rounded-lg hover:bg-accent">保存</button>
       </div>
     </div>
 
     <!-- マップ描画領域 -->
-    <div id="mm-fs-canvas" class="flex-1 overflow-auto p-6 flex items-start justify-start"></div>
+    <div id="mm-fs-canvas" class="flex-1 relative overflow-hidden bg-canvas select-none" style="touch-action: none;">
+      <div id="mm-fs-zoom-inner" class="origin-top-left inline-block will-change-transform"></div>
+    </div>
 
     <!-- XMind風 ノード選択ツールバー -->
     <div id="mm-node-toolbar" class="hidden px-4 py-2.5 bg-surface border-t border-line flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
@@ -485,6 +488,17 @@
     let currentSerendipityId = null;
     let editingTodoId = null;
     let mmSelectedNodeLine = null;
+    let mmZoomScale = 1;
+    let mmPanX = 24;
+    let mmPanY = 24;
+    let mmPinchStartDist = 0;
+    let mmPinchStartScale = 1;
+    let mmIsDragging = false;
+    let mmDragStartX = 0;
+    let mmDragStartY = 0;
+    let mmPanStartX = 0;
+    let mmPanStartY = 0;
+    let mmInputCallback = null;
 
     function loadData() {
       try {
@@ -1248,6 +1262,9 @@
       const n = state.notes.find(x => x.id === currentDetailNoteId);
       if (!n) return;
       mmSelectedNodeLine = null;
+      mmZoomScale = 1;
+      mmPanX = 24;
+      mmPanY = 24;
       document.getElementById('mm-fs-title').textContent = n.title || 'マインドマップ';
       document.getElementById('mm-fs-textarea').value = n.body || '';
       document.getElementById('mm-fs-save-btn').classList.add('hidden');
@@ -1255,6 +1272,7 @@
       document.getElementById('mm-fs-editor-panel').classList.add('hidden');
       document.getElementById('mindmap-fullscreen-modal').classList.remove('hidden');
       updateMindmapFullscreenPreview();
+      applyMindmapZoom();
       lucide.createIcons();
     }
 
@@ -1277,50 +1295,85 @@
       const n = state.notes.find(x => x.id === currentDetailNoteId);
       const body = document.getElementById('mm-fs-textarea').value;
       const tree = parseMarkdownToTree(n?.title || '中心テーマ', body);
-      document.getElementById('mm-fs-canvas').innerHTML = renderMindmapSVG(tree, true);
+      document.getElementById('mm-fs-zoom-inner').innerHTML = renderMindmapSVG(tree, true);
+      applyMindmapZoom();
     }
 
-    function saveMindmapFromFullscreen() {
-      const n = state.notes.find(x => x.id === currentDetailNoteId);
-      if (!n) return;
-      n.body = document.getElementById('mm-fs-textarea').value;
-      saveData();
-      document.getElementById('mm-fs-save-btn').classList.add('hidden');
-      document.getElementById('detail-body').innerHTML = renderBodyHtml(n.body);
-      showToast('マインドマップを保存しました');
-    }
-
-    function mmInsertBullet() {
-      const ta = document.getElementById('mm-fs-textarea');
-      const s = ta.selectionStart;
-      const before = ta.value.slice(0, s);
-      const after = ta.value.slice(s);
-      const prefix = before && !before.endsWith('\n') ? '\n- ' : '- ';
-      ta.value = before + prefix + after;
-      ta.focus();
-      ta.setSelectionRange(s + prefix.length, s + prefix.length);
-      document.getElementById('mm-fs-save-btn').classList.remove('hidden');
-      updateMindmapFullscreenPreview();
-    }
-
-    function mmIndentLine(dir) {
-      const ta = document.getElementById('mm-fs-textarea');
-      const pos = ta.selectionStart;
-      const lines = ta.value.split('\n');
-      let acc = 0, lineIdx = 0;
-      for (let i = 0; i < lines.length; i++) {
-        if (acc + lines[i].length >= pos) { lineIdx = i; break; }
-        acc += lines[i].length + 1;
+    function applyMindmapZoom() {
+      const inner = document.getElementById('mm-fs-zoom-inner');
+      const label = document.getElementById('mm-zoom-label');
+      if (inner) {
+        inner.style.transform = `translate(${mmPanX}px, ${mmPanY}px) scale(${mmZoomScale})`;
       }
-      if (dir > 0) lines[lineIdx] = '  ' + lines[lineIdx];
-      else if (lines[lineIdx].startsWith('  ')) lines[lineIdx] = lines[lineIdx].slice(2);
-      ta.value = lines.join('\n');
-      document.getElementById('mm-fs-save-btn').classList.remove('hidden');
-      updateMindmapFullscreenPreview();
+      if (label) {
+        label.textContent = `${Math.round(mmZoomScale * 100)}%`;
+      }
     }
 
-    // XMind風ノード直接編集（専用モーダル版）
-    let mmInputCallback = null;
+    function resetMindmapZoom() {
+      mmZoomScale = 1;
+      mmPanX = 24;
+      mmPanY = 24;
+      applyMindmapZoom();
+    }
+
+    // 1本指/マウスでの自由パン（上下左右）＋ 2本指ピンチズーム
+    (function initMindmapPanAndZoom() {
+      const canvas = document.getElementById('mm-fs-canvas');
+      if (!canvas) return;
+      const getDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          mmIsDragging = false;
+          mmPinchStartDist = getDist(e.touches[0], e.touches[1]);
+          mmPinchStartScale = mmZoomScale;
+        } else if (e.touches.length === 1) {
+          mmIsDragging = true;
+          mmDragStartX = e.touches[0].clientX;
+          mmDragStartY = e.touches[0].clientY;
+          mmPanStartX = mmPanX;
+          mmPanStartY = mmPanY;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && mmPinchStartDist > 0) {
+          e.preventDefault();
+          const dist = getDist(e.touches[0], e.touches[1]);
+          const next = mmPinchStartScale * (dist / mmPinchStartDist);
+          mmZoomScale = Math.min(2.5, Math.max(0.4, next));
+          applyMindmapZoom();
+        } else if (e.touches.length === 1 && mmIsDragging) {
+          e.preventDefault();
+          mmPanX = mmPanStartX + (e.touches[0].clientX - mmDragStartX);
+          mmPanY = mmPanStartY + (e.touches[0].clientY - mmDragStartY);
+          applyMindmapZoom();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) mmPinchStartDist = 0;
+        if (e.touches.length === 0) mmIsDragging = false;
+      }, { passive: true });
+
+      // PC（MacBook / iPadトラックパッド）向けマウスドラッグ対応
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        mmIsDragging = true;
+        mmDragStartX = e.clientX;
+        mmDragStartY = e.clientY;
+        mmPanStartX = mmPanX;
+        mmPanStartY = mmPanY;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!mmIsDragging) return;
+        mmPanX = mmPanStartX + (e.clientX - mmDragStartX);
+        mmPanY = mmPanStartY + (e.clientY - mmDragStartY);
+        applyMindmapZoom();
+      });
+      window.addEventListener('mouseup', () => { mmIsDragging = false; });
+    })();
 
     function openMmInputModal({ title, defaultValue = '', message = '', submitLabel = 'OK', isDanger = false, showInput = true, onConfirm }) {
       document.getElementById('mm-input-title').textContent = title;
