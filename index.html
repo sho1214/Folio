@@ -16,6 +16,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500;600&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Firebase (Compat SDK: Auth & Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -60,6 +64,37 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans selection:bg-surfaceSub selection:text-ink pb-24 md:pb-8">
+
+  <!-- ==================== ログイン画面（オーバーレイ） ==================== -->
+  <div id="auth-overlay" class="fixed inset-0 z-[100] bg-canvas flex items-center justify-center p-4">
+    <div class="bg-surface w-full max-w-sm rounded-3xl border border-line shadow-xl p-8 text-center space-y-6">
+      <div class="flex flex-col items-center gap-3">
+        <img src="icon.png" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-16 h-16 rounded-2xl object-cover border border-line shadow-sm" alt="Folio">
+        <div class="hidden w-16 h-16 rounded-2xl bg-ink text-surface items-center justify-center text-2xl font-medium tracking-wider shadow-sm">F</div>
+        <div>
+          <h1 class="text-xl font-medium tracking-tight text-ink">Folio</h1>
+          <p class="text-xs text-inkMuted mt-1">Notes &amp; Life Record</p>
+        </div>
+      </div>
+
+      <p class="text-xs text-inkSub leading-relaxed">
+        日常の記録、読書メモ（リーフ）、旅の記事、<br>
+        30日の習慣を静かに蓄えるプライベートノート。
+      </p>
+
+      <div class="space-y-2.5 pt-2">
+        <button onclick="signInWithGoogle()" class="w-full flex items-center justify-center gap-2.5 bg-ink hover:bg-accent text-surface text-xs font-medium py-3 px-4 rounded-xl transition-colors shadow-sm">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Googleでログインして同期</span>
+        </button>
+        <button onclick="useLocalMode()" class="w-full bg-canvas hover:bg-surfaceSub text-inkSub border border-line text-xs font-medium py-2.5 px-4 rounded-xl transition-colors">
+          このまま使う（ローカル保存）
+        </button>
+      </div>
+
+      <p id="auth-status-msg" class="text-[11px] text-inkMuted min-h-[1rem]"></p>
+    </div>
+  </div>
 
   <!-- トップヘッダー -->
   <header class="sticky top-0 z-30 glass-nav border-b border-line/80 px-4 md:px-8 h-14 flex items-center justify-between">
@@ -229,6 +264,14 @@
           <button onclick="addHabit()" class="bg-ink text-surface text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
         </div>
         <div id="settings-habits-list" class="pt-2 space-y-2"></div>
+      </div>
+
+      <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-medium text-ink">アカウント・同期</h2>
+          <p id="settings-auth-info" class="text-xs text-inkMuted mt-0.5">ローカルモードで利用中</p>
+        </div>
+        <button id="settings-auth-btn" onclick="handleSettingsAuthAction()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors">ログイン</button>
       </div>
 
       <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between">
@@ -429,6 +472,34 @@
 
   <script>
     // =========================================================================
+    // Firebase 設定（ご自身のFirebaseコンソールの値に書き換えてください）
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let firestoreUnsubscribe = null;
+    const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+    if (isFirebaseConfigured && typeof firebase !== 'undefined') {
+      try {
+        firebase.initializeApp(firebaseConfig);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+      } catch (e) {
+        console.warn('Firebase init error:', e);
+      }
+    }
+
+    // =========================================================================
     // 初期データ & 状態管理
     // =========================================================================
     const STORAGE_KEY = 'folio_app_data_v3';
@@ -518,6 +589,109 @@
       } catch (e) {
         showToast('保存に失敗しました（容量上限の可能性があります）');
       }
+      // Googleログイン中はFirestoreにも自動同期
+      if (currentUser && fbDb) {
+        fbDb.collection('users').doc(currentUser.uid).set({
+          philosophy: state.philosophy,
+          habits: state.habits,
+          todos: state.todos,
+          notes: state.notes,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).catch(err => {
+          console.warn('Firestore sync error:', err);
+          showToast('クラウド同期に失敗しました');
+        });
+      }
+    }
+
+    // =========================================================================
+    // 認証 & リアルタイム同期ハンドラ
+    // =========================================================================
+    function updateAuthUI() {
+      const info = document.getElementById('settings-auth-info');
+      const btn = document.getElementById('settings-auth-btn');
+      if (!info || !btn) return;
+      if (currentUser) {
+        info.textContent = `${currentUser.email || 'Googleアカウント'} で同期中`;
+        btn.textContent = 'ログアウト';
+      } else {
+        info.textContent = 'ローカルモードで利用中';
+        btn.textContent = 'ログイン';
+      }
+    }
+
+    function hideAuthOverlay() {
+      const overlay = document.getElementById('auth-overlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    function showAuthOverlay() {
+      const overlay = document.getElementById('auth-overlay');
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    function useLocalMode() {
+      sessionStorage.setItem('folio_local_mode', '1');
+      hideAuthOverlay();
+      updateAuthUI();
+    }
+
+    function signInWithGoogle() {
+      const msg = document.getElementById('auth-status-msg');
+      if (!isFirebaseConfigured || !fbAuth) {
+        if (msg) msg.textContent = 'Firebase設定が未入力です。「このまま使う」で開けます。';
+        showToast('index.html の firebaseConfig を設定してください');
+        return;
+      }
+      if (msg) msg.textContent = 'ログイン中...';
+      const provider = new firebase.auth.GoogleAuthProvider();
+      fbAuth.signInWithPopup(provider).catch(err => {
+        console.warn('Google sign-in error:', err);
+        if (msg) msg.textContent = 'ログインできませんでした。もう一度お試しください。';
+        showToast('ログインに失敗しました');
+      });
+    }
+
+    function handleSettingsAuthAction() {
+      if (currentUser && fbAuth) {
+        if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
+        fbAuth.signOut().then(() => {
+          currentUser = null;
+          sessionStorage.removeItem('folio_local_mode');
+          updateAuthUI();
+          showAuthOverlay();
+          showToast('ログアウトしました');
+        });
+      } else {
+        showAuthOverlay();
+      }
+    }
+
+    function startFirestoreSync(uid) {
+      if (!fbDb) return;
+      if (firestoreUnsubscribe) firestoreUnsubscribe();
+      const docRef = fbDb.collection('users').doc(uid);
+      firestoreUnsubscribe = docRef.onSnapshot(doc => {
+        if (doc.exists) {
+          const data = doc.data();
+          state = {
+            philosophy: data.philosophy ?? defaultData.philosophy,
+            habits: Array.isArray(data.habits) ? data.habits : [],
+            todos: Array.isArray(data.todos) ? data.todos : [],
+            notes: Array.isArray(data.notes) ? data.notes : []
+          };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          if (currentView === 'home') renderHome();
+          if (currentView === 'notes') renderNotes();
+          if (currentView === 'tasks') renderTodos();
+          if (currentView === 'settings') renderSettings();
+        } else {
+          // 初回ログイン時はローカルのデータをクラウドにアップロード
+          saveData();
+        }
+      }, err => {
+        console.warn('Firestore snapshot error:', err);
+      });
     }
 
     // =========================================================================
@@ -528,6 +702,25 @@
       updateTodayLabel();
       switchView('home');
       checkIncomingShareParams();
+
+      // 認証状態の監視
+      if (isFirebaseConfigured && fbAuth) {
+        fbAuth.onAuthStateChanged(user => {
+          currentUser = user;
+          updateAuthUI();
+          if (user) {
+            hideAuthOverlay();
+            startFirestoreSync(user.uid);
+          } else if (sessionStorage.getItem('folio_local_mode') === '1') {
+            hideAuthOverlay();
+          } else {
+            showAuthOverlay();
+          }
+        });
+      } else if (sessionStorage.getItem('folio_local_mode') === '1') {
+        hideAuthOverlay();
+      }
+      updateAuthUI();
 
       if (window.visualViewport) {
         const updateViewport = () => {
