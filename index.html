@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Folio — Notes & Life Record</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="icon" href="icon.png" type="image/png">
   <link rel="apple-touch-icon" href="apple_touch_icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#F4EFEA">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
+  <!-- Google Fonts: Inter & Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -26,14 +26,14 @@
             sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
           },
           colors: {
-            canvas: '#F4EFEA',
-            surface: '#FCF9F6',
-            surfaceSub: '#E9E0D6',
-            ink: '#3A322C',
-            inkSub: '#6E6056',
-            inkMuted: '#998B7F',
-            line: '#DDD2C6',
-            accent: '#5C4D42',
+            canvas: '#F4EFEA',      // 薄めのサンドブラウン / リネン
+            surface: '#FCF9F6',     // 温かみのある紙色
+            surfaceSub: '#EAE2D9',  // サブ背景・ホバー
+            ink: '#3A322C',         // 落ち着いたエスプレッソブラウン
+            inkSub: '#6E6056',      // ミディアムブラウン
+            inkMuted: '#9A8C80',    // 薄いブラウン（補助・ラベル）
+            line: '#DDD2C6',        // 控えめな境界線
+            accent: '#5C4D42',      // キャメル・ブラウンアクセント
           }
         }
       }
@@ -66,45 +66,53 @@
       cursor: pointer;
     }
     .wiki-link:hover { background-color: #DDD2C6; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .md-body h2 { font-size: 1.15rem; font-weight: 600; margin: 0.75rem 0 0.25rem; }
+    .md-body h3 { font-size: 1.05rem; font-weight: 600; margin: 0.6rem 0 0.2rem; }
+    .md-body blockquote { border-left: 3px solid #DDD2C6; padding-left: 0.75rem; color: #6E6056; margin: 0.4rem 0; }
+    .md-body ul { list-style: disc; padding-left: 1.25rem; margin: 0.35rem 0; }
+    .md-body strong { font-weight: 600; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans selection:bg-[#DDD2C6] selection:text-ink pb-24 md:pb-8">
+<body class="min-h-screen flex flex-col font-sans selection:bg-[#E2D6C8] selection:text-ink pb-24 md:pb-8">
 
-  <!-- ヘッダー -->
+  <!-- トップヘッダー -->
   <header class="sticky top-0 z-30 glass-nav border-b border-line/80 px-4 md:px-8 h-14 flex items-center justify-between">
     <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('home')">
-      <img src="icon.png" alt="Folio" class="w-7 h-7 rounded-lg border border-line/60 object-cover">
-      <span class="font-medium tracking-wider text-sm md:text-base text-ink">Folio</span>
+      <img src="icon.png" alt="Folio" class="w-7 h-7 rounded-lg object-cover border border-line/70">
+      <span class="font-medium tracking-wide text-sm md:text-base text-ink">Folio</span>
     </div>
 
+    <!-- PC・iPad向けナビゲーション -->
     <nav class="hidden md:flex items-center gap-1 bg-surfaceSub/80 p-1 rounded-xl border border-line/60">
-      <button onclick="switchView('home')" id="nav-pc-home" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">ホーム</button>
-      <button onclick="switchView('notes')" id="nav-pc-notes" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">記録一覧</button>
-      <button onclick="switchView('todos')" id="nav-pc-todos" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">タスク</button>
-      <button onclick="switchView('settings')" id="nav-pc-settings" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">指針・管理</button>
+      <button onclick="switchView('home')" id="nav-pc-home" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">ホーム</button>
+      <button onclick="switchView('notes')" id="nav-pc-notes" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">記録</button>
+      <button onclick="switchView('tasks')" id="nav-pc-tasks" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">タスク</button>
+      <button onclick="switchView('settings')" id="nav-pc-settings" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">指針・管理</button>
     </nav>
 
     <div class="flex items-center gap-2">
-      <button onclick="window.toggleAuth && window.toggleAuth()" id="auth-btn" class="flex items-center gap-1.5 bg-surface border border-line hover:bg-surfaceSub text-inkSub text-xs px-3 py-1.5 rounded-full transition-colors">
+      <button id="auth-btn" onclick="toggleAuth()" class="text-xs text-inkSub hover:text-ink border border-line bg-surface px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5">
         <i data-lucide="user" class="w-3.5 h-3.5"></i>
         <span id="auth-label">ログイン</span>
       </button>
-      <button onclick="openEditor()" class="flex items-center gap-1.5 bg-ink hover:bg-accent text-[#FCF9F6] text-xs font-medium px-3.5 py-1.5 rounded-full transition-colors shadow-sm">
+      <button onclick="openEditor()" class="flex items-center gap-1.5 bg-ink hover:bg-accent text-surface text-xs font-medium px-3.5 py-1.5 rounded-full transition-colors shadow-sm">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>書く</span>
       </button>
     </div>
   </header>
 
-  <!-- メイン -->
+  <!-- メインコンテンツ -->
   <main class="flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 pt-6 md:pt-8">
 
-    <!-- 1. ホーム -->
+    <!-- ==================== 1. ホーム（ダッシュボード） ==================== -->
     <section id="view-home" class="space-y-8">
       <div class="flex items-end justify-between border-b border-line pb-4">
         <div>
           <p id="today-date-label" class="text-xs text-inkMuted tracking-wider uppercase mb-1"></p>
-          <h1 class="text-xl md:text-2xl font-normal tracking-tight text-ink">今日のしおり</h1>
+          <h1 class="text-xl md:text-2xl font-normal tracking-tight text-ink">今日のFolio</h1>
         </div>
         <button onclick="refreshSerendipity()" class="text-xs text-inkSub hover:text-ink flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-surfaceSub transition-colors">
           <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
@@ -148,10 +156,10 @@
         <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col">
           <div class="flex items-center justify-between mb-3">
             <span class="text-[11px] font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
-              <i data-lucide="leaf" class="w-3.5 h-3.5"></i>
-              <span>今日のリーフ（ランダム）</span>
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>ふとした気づき（リーフ）</span>
             </span>
-            <button onclick="refreshSerendipity()" class="text-inkMuted hover:text-ink transition-colors" title="別のリーフを表示">
+            <button onclick="refreshSerendipity()" class="text-inkMuted hover:text-ink transition-colors" title="別のメモを表示">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -159,17 +167,17 @@
         </div>
       </div>
 
-      <!-- ピン留めしたメモ（ホーム下部） -->
-      <div id="pinned-section" class="hidden space-y-3 pt-2">
+      <!-- ピン留めしたノート -->
+      <div id="pinned-section" class="hidden space-y-3">
         <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
           <i data-lucide="pin" class="w-3.5 h-3.5"></i>
-          <span>ピン留めしたメモ</span>
+          <span>ピン留めした記録</span>
         </h2>
-        <div id="pinned-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <div id="pinned-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </div>
     </section>
 
-    <!-- 2. 記録一覧 -->
+    <!-- ==================== 2. 記録一覧 ==================== -->
     <section id="view-notes" class="hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
         <div class="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
@@ -183,7 +191,7 @@
           <button onclick="setNotesDisplayMode('list')" id="mode-list" class="p-1.5 rounded-lg transition-all" title="リスト表示">
             <i data-lucide="list" class="w-4 h-4"></i>
           </button>
-          <button onclick="setNotesDisplayMode('gallery')" id="mode-gallery" class="p-1.5 rounded-lg transition-all" title="カード表示">
+          <button onclick="setNotesDisplayMode('gallery')" id="mode-gallery" class="p-1.5 rounded-lg transition-all" title="カード（ギャラリー）表示">
             <i data-lucide="layout-grid" class="w-4 h-4"></i>
           </button>
           <button onclick="setNotesDisplayMode('calendar')" id="mode-calendar" class="p-1.5 rounded-lg transition-all" title="カレンダー表示">
@@ -200,41 +208,41 @@
       <div id="notes-container"></div>
     </section>
 
-    <!-- 3. タスク（シンプルなToDoリスト） -->
-    <section id="view-todos" class="hidden space-y-6">
+    <!-- ==================== 3. タスク（シンプルなToDoリスト） ==================== -->
+    <section id="view-tasks" class="hidden space-y-6">
       <div class="flex items-end justify-between border-b border-line pb-4">
         <div>
           <h1 class="text-xl font-normal tracking-tight text-ink">タスク</h1>
-          <p class="text-xs text-inkMuted mt-1">頭の中の小さなやることを、静かに並べておく場所。</p>
+          <p class="text-xs text-inkMuted mt-1">必要なことだけを静かに書き留めるシンプルなリスト。</p>
         </div>
-        <button onclick="clearCompletedTodos()" id="clear-todos-btn" class="hidden text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub transition-colors">
-          完了済みを削除
+        <button onclick="clearCompletedTodos()" class="text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub transition-colors">
+          完了済みを整理
         </button>
       </div>
 
-      <form onsubmit="addTodo(event)" class="flex flex-col sm:flex-row gap-2">
-        <input type="text" id="new-todo-input" placeholder="新しいタスクを追加..." class="flex-1 bg-surface border border-line rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-inkSub transition-colors">
-        <div class="flex gap-2">
-          <input type="date" id="new-todo-due" title="締め切り日（任意）" class="flex-1 sm:flex-none bg-surface border border-line rounded-xl px-3 py-2.5 text-xs text-inkSub focus:outline-none focus:border-inkSub transition-colors">
-          <button type="submit" class="bg-ink text-[#FCF9F6] text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="new-todo-text" onkeydown="if(event.key==='Enter') addTodo()" placeholder="新しいタスクを追加..." class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-inkSub">
+          <input type="date" id="new-todo-due" title="締め切り日（任意）" class="bg-canvas border border-line rounded-xl px-3 py-2.5 text-xs text-inkSub focus:outline-none focus:border-inkSub">
+          <button onclick="addTodo()" class="bg-ink text-surface text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
         </div>
-      </form>
+      </div>
 
-      <div id="todos-list" class="bg-surface border border-line rounded-2xl divide-y divide-line overflow-hidden"></div>
+      <div id="todos-container" class="space-y-2"></div>
     </section>
 
-    <!-- 4. 指針・管理 -->
+    <!-- ==================== 4. 指針・管理 ==================== -->
     <section id="view-settings" class="hidden space-y-8">
       <div class="border-b border-line pb-4">
         <h1 class="text-xl font-normal tracking-tight text-ink">指針・管理</h1>
-        <p class="text-xs text-inkMuted mt-1">生き方の指針の編集や、30日習慣の管理、データのバックアップができます。</p>
+        <p class="text-xs text-inkMuted mt-1">生き方の指針の編集、30日習慣の管理、データの書き出しができます。</p>
       </div>
 
       <div class="bg-surface border border-line rounded-2xl p-6 space-y-4">
         <h2 class="text-sm font-medium text-ink">生き方の指針（ホーム画面に表示）</h2>
         <textarea id="philosophy-input" rows="4" class="w-full bg-canvas border border-line rounded-xl p-3.5 text-sm text-ink leading-relaxed focus:outline-none focus:border-inkSub"></textarea>
         <div class="flex justify-end">
-          <button onclick="savePhilosophy()" class="bg-ink text-[#FCF9F6] text-xs font-medium px-4 py-2 rounded-xl hover:bg-accent transition-colors">保存する</button>
+          <button onclick="savePhilosophy()" class="bg-ink text-surface text-xs font-medium px-4 py-2 rounded-xl hover:bg-accent transition-colors">保存する</button>
         </div>
       </div>
 
@@ -242,24 +250,25 @@
         <h2 class="text-sm font-medium text-ink">新しい30日習慣を追加</h2>
         <div class="flex flex-col sm:flex-row gap-2">
           <input type="text" id="new-habit-title" placeholder="例：朝10分だけ読書する" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-inkSub">
-          <button onclick="addHabit()" class="bg-ink text-[#FCF9F6] text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
+          <button onclick="addHabit()" class="bg-ink text-surface text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
         </div>
         <div id="settings-habits-list" class="pt-2 space-y-2"></div>
       </div>
 
-      <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between">
+      <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between gap-4">
         <div>
           <h2 class="text-sm font-medium text-ink">データのバックアップ</h2>
           <p class="text-xs text-inkMuted mt-0.5">すべての記録・習慣・タスクをJSON形式でダウンロードします。</p>
         </div>
-        <button onclick="exportData()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors">
+        <button onclick="exportData()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap">
           JSON書き出し
         </button>
       </div>
     </section>
+
   </main>
 
-  <!-- モバイル下部ナビ -->
+  <!-- モバイル下部ナビゲーション -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-nav border-t border-line px-4 h-16 flex items-center justify-around">
     <button onclick="switchView('home')" id="nav-mb-home" class="flex flex-col items-center gap-1 text-inkMuted">
       <i data-lucide="compass" class="w-5 h-5"></i>
@@ -269,7 +278,7 @@
       <i data-lucide="book-open" class="w-5 h-5"></i>
       <span class="text-[10px]">記録</span>
     </button>
-    <button onclick="switchView('todos')" id="nav-mb-todos" class="flex flex-col items-center gap-1 text-inkMuted">
+    <button onclick="switchView('tasks')" id="nav-mb-tasks" class="flex flex-col items-center gap-1 text-inkMuted">
       <i data-lucide="check-square" class="w-5 h-5"></i>
       <span class="text-[10px]">タスク</span>
     </button>
@@ -279,9 +288,9 @@
     </button>
   </nav>
 
-  <!-- エディタモーダル -->
+  <!-- ==================== エディタモーダル ==================== -->
   <div id="editor-modal" class="fixed inset-0 z-50 hidden bg-ink/25 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4">
-    <div class="bg-surface w-full md:max-w-2xl h-[92vh] md:h-auto md:max-h-[88vh] rounded-t-3xl md:rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
+    <div id="editor-sheet" class="bg-surface w-full md:max-w-2xl h-[92vh] md:h-auto md:max-h-[88vh] rounded-t-3xl md:rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-line flex items-center justify-between bg-canvas/60">
         <button onclick="closeEditor()" class="text-xs text-inkSub hover:text-ink px-2 py-1">閉じる</button>
         <div class="flex items-center gap-1 bg-surfaceSub p-0.5 rounded-lg">
@@ -289,96 +298,85 @@
           <button onclick="setEditorType('idea')" id="ed-type-idea" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">リーフ</button>
           <button onclick="setEditorType('article')" id="ed-type-article" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">記事</button>
         </div>
-        <button onclick="saveNote()" class="bg-ink text-[#FCF9F6] text-xs font-medium px-4 py-1.5 rounded-full hover:bg-accent transition-colors">保存</button>
+        <button onclick="saveNote()" class="bg-ink text-surface text-xs font-medium px-4 py-1.5 rounded-full hover:bg-accent transition-colors">保存</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-5 md:p-6 space-y-4">
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <input type="date" id="ed-date" class="text-xs text-inkSub bg-transparent border border-line rounded-lg px-2.5 py-1 focus:outline-none">
-          <div class="flex items-center gap-4">
+          <div class="flex items-center gap-3">
             <label class="flex items-center gap-1.5 cursor-pointer text-xs text-inkSub">
-              <input type="checkbox" id="ed-is-pinned" class="rounded accent-ink">
+              <input type="checkbox" id="ed-is-pinned" class="rounded accent-[#5C4D42]">
               <span>ピン留め</span>
             </label>
             <label id="ed-public-toggle-wrap" class="hidden flex items-center gap-1.5 cursor-pointer text-xs text-inkSub">
-              <input type="checkbox" id="ed-is-public" class="rounded accent-ink">
-              <span>共有</span>
+              <input type="checkbox" id="ed-is-public" class="rounded accent-[#5C4D42]">
+              <span>閲覧専用で共有</span>
             </label>
           </div>
         </div>
 
         <input type="text" id="ed-title" placeholder="タイトル（リーフは空欄でもOK）" class="w-full text-lg md:text-xl font-medium text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent">
 
-        <textarea id="ed-body" rows="10" placeholder="ここに今日の出来事や読書メモ、[[タイトル]] で他ノートへのリンクを書けます..." class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent resize-none"></textarea>
+        <textarea id="ed-body" rows="10" placeholder="今日の出来事、読書のメモ、ふとした気づきなどを書き留める..." class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent resize-none"></textarea>
 
         <div id="ed-images-preview" class="grid grid-cols-2 gap-3"></div>
       </div>
 
-      <div class="px-5 py-3 border-t border-line bg-canvas/60 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3 overflow-x-auto">
-          <label class="cursor-pointer flex items-center gap-1.5 text-xs text-inkSub hover:text-ink transition-colors whitespace-nowrap">
-            <i data-lucide="image-plus" class="w-4 h-4"></i>
-            <span>写真 (最大2枚)</span>
-            <input type="file" id="ed-image-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
-          </label>
-          <button type="button" onclick="openLinkPicker()" class="flex items-center gap-1 text-xs text-inkSub hover:text-ink transition-colors border-l border-line pl-3 whitespace-nowrap">
+      <div class="px-3 py-2 border-t border-line bg-canvas/80 flex flex-col gap-2">
+        <!-- 書式ツールバー（横スクロール対応） -->
+        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="applyFormat('heading')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-inkSub hover:text-ink hover:bg-surfaceSub transition-colors shrink-0" title="見出し">H</button>
+          <button type="button" onclick="applyFormat('bold')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-inkSub hover:text-ink hover:bg-surfaceSub transition-colors shrink-0" title="太字">B</button>
+          <button type="button" onclick="applyFormat('list')" class="px-2.5 py-1.5 rounded-lg text-xs text-inkSub hover:text-ink hover:bg-surfaceSub transition-colors shrink-0" title="箇条書き">
+            <i data-lucide="list" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="applyFormat('todo')" class="px-2.5 py-1.5 rounded-lg text-xs text-inkSub hover:text-ink hover:bg-surfaceSub transition-colors shrink-0" title="チェックリスト">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="applyFormat('quote')" class="px-2.5 py-1.5 rounded-lg text-xs text-inkSub hover:text-ink hover:bg-surfaceSub transition-colors shrink-0" title="引用">
+            <i data-lucide="quote" class="w-4 h-4"></i>
+          </button>
+          <span class="w-px h-4 bg-line mx-1 shrink-0"></span>
+          <button type="button" onclick="openLinkPicker()" class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-inkSub hover:text-ink hover:bg-surfaceSub transition-colors shrink-0">
             <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
             <span>リンク</span>
           </button>
-          <input type="text" id="ed-tags" placeholder="タグ (カンマ区切り)" class="text-xs bg-transparent border-l border-line pl-3 text-ink focus:outline-none w-32 md:w-44">
+          <label class="cursor-pointer flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs text-inkSub hover:text-ink hover:bg-surfaceSub transition-colors shrink-0">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+            <span>写真</span>
+            <input type="file" id="ed-image-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+          </label>
         </div>
-        <button id="ed-delete-btn" onclick="deleteEditingNote()" class="hidden text-xs text-inkMuted hover:text-red-600 transition-colors shrink-0">削除</button>
+        <!-- タグ & 削除 -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <input type="text" id="ed-tags" placeholder="タグ (カンマ区切り)" class="text-xs bg-transparent text-ink placeholder:text-inkMuted focus:outline-none flex-1 min-w-0">
+          <button id="ed-delete-btn" onclick="deleteEditingNote()" class="hidden text-xs text-inkMuted hover:text-red-600 transition-colors shrink-0">削除</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- タスク編集モーダル -->
-  <div id="todo-edit-modal" class="fixed inset-0 z-50 hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
-    <form onsubmit="saveTodoEdit(event)" class="bg-surface w-full max-w-md rounded-2xl border border-line shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between bg-canvas/60">
-        <span class="text-xs font-medium text-ink">タスクを編集</span>
-        <button type="button" onclick="closeTodoEdit()" class="text-xs text-inkSub hover:text-ink">閉じる</button>
-      </div>
-      <div class="p-5 space-y-4">
-        <div class="space-y-1.5">
-          <label for="edit-todo-text" class="text-[11px] text-inkMuted">内容</label>
-          <input type="text" id="edit-todo-text" required class="w-full bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-inkSub">
-        </div>
-        <div class="space-y-1.5">
-          <label for="edit-todo-due" class="text-[11px] text-inkMuted">締め切り日（任意）</label>
-          <div class="flex items-center gap-2">
-            <input type="date" id="edit-todo-due" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2 text-xs text-inkSub focus:outline-none focus:border-inkSub">
-            <button type="button" onclick="document.getElementById('edit-todo-due').value=''" class="text-xs text-inkMuted hover:text-ink px-2.5 py-2 rounded-lg hover:bg-surfaceSub">クリア</button>
-          </div>
-        </div>
-      </div>
-      <div class="px-5 py-3 border-t border-line bg-canvas/60 flex justify-end gap-2">
-        <button type="button" onclick="closeTodoEdit()" class="text-xs text-inkSub hover:text-ink px-3.5 py-1.5 rounded-lg hover:bg-surfaceSub">キャンセル</button>
-        <button type="submit" class="bg-ink text-[#FCF9F6] text-xs font-medium px-4 py-1.5 rounded-full hover:bg-accent transition-colors">保存</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- リンク挿入ピッカーモーダル -->
+  <!-- ==================== ノートリンク挿入モーダル ==================== -->
   <div id="link-picker-modal" class="fixed inset-0 z-[60] hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-surface w-full max-w-md max-h-[70vh] rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-line flex items-center justify-between">
-        <span class="text-xs font-medium text-ink">リンクするノートを選択</span>
-        <button onclick="closeLinkPicker()" class="text-xs text-inkSub hover:text-ink">閉じる</button>
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between bg-canvas/60">
+        <span class="text-xs font-medium text-ink">リンクする記録を選ぶ</span>
+        <button onclick="closeLinkPicker()" class="p-1 text-inkMuted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <div id="link-picker-list" class="flex-1 overflow-y-auto divide-y divide-line"></div>
     </div>
   </div>
 
-  <!-- 閲覧モーダル -->
+  <!-- ==================== 閲覧モーダル ==================== -->
   <div id="detail-modal" class="fixed inset-0 z-40 hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-surface w-full max-w-2xl max-h-[85vh] rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
       <div class="px-5 py-3 border-b border-line flex items-center justify-between">
         <span id="detail-meta" class="text-xs text-inkMuted"></span>
         <div class="flex items-center gap-2">
-          <button id="detail-pin-btn" class="text-xs text-inkSub hover:text-ink px-2 py-1 rounded-lg hover:bg-surfaceSub flex items-center gap-1" title="ピン留め切替">
+          <button id="detail-pin-btn" class="text-xs text-inkSub hover:text-ink px-2 py-1 rounded-lg hover:bg-surfaceSub flex items-center gap-1">
             <i data-lucide="pin" class="w-3.5 h-3.5"></i>
-            <span id="detail-pin-label">ピン</span>
+            <span id="detail-pin-label">ピン留め</span>
           </button>
           <button id="detail-edit-btn" class="text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub">編集</button>
           <button onclick="closeDetail()" class="p-1 text-inkMuted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -387,81 +385,308 @@
       <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-5">
         <h2 id="detail-title" class="text-xl md:text-2xl font-medium text-ink leading-snug"></h2>
         <div id="detail-images" class="space-y-3"></div>
-        <div id="detail-body" class="text-sm md:text-base leading-relaxed text-ink whitespace-pre-wrap"></div>
+        <div id="detail-body" class="md-body text-sm md:text-base leading-relaxed text-ink whitespace-pre-wrap"></div>
         <div id="detail-tags" class="flex flex-wrap gap-1.5 pt-2"></div>
-        <div id="detail-backlinks" class="hidden pt-4 border-t border-line space-y-2">
-          <p class="text-[11px] font-medium text-inkMuted tracking-wider uppercase">バックリンク（このノートへの言及）</p>
-          <div id="detail-backlinks-list" class="flex flex-wrap gap-2"></div>
+        <div id="detail-backlinks-wrap" class="hidden pt-4 border-t border-line space-y-2">
+          <p class="text-[11px] font-medium text-inkMuted tracking-widest uppercase">バックリンク（この記録へのリンク）</p>
+          <div id="detail-backlinks" class="flex flex-wrap gap-2"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- トースト -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] bg-ink text-[#FCF9F6] text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  <!-- ==================== タスク編集モーダル ==================== -->
+  <div id="todo-edit-modal" class="fixed inset-0 z-50 hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface w-full max-w-md rounded-2xl border border-line shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between bg-canvas/60">
+        <span class="text-sm font-medium text-ink">タスクを編集</span>
+        <button onclick="closeTodoEdit()" class="p-1 text-inkMuted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="space-y-1.5">
+          <label class="text-xs text-inkSub">内容</label>
+          <input type="text" id="edit-todo-text" onkeydown="if(event.key==='Enter') saveTodoEdit()" class="w-full bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-inkSub">
+        </div>
+        <div class="space-y-1.5">
+          <label class="text-xs text-inkSub">締め切り日（任意）</label>
+          <div class="flex items-center gap-2">
+            <input type="date" id="edit-todo-due" class="flex-1 bg-canvas border border-line rounded-xl px-3 py-2 text-xs text-inkSub focus:outline-none focus:border-inkSub">
+            <button type="button" onclick="document.getElementById('edit-todo-due').value=''" class="text-xs text-inkMuted hover:text-ink px-2 py-1">クリア</button>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeTodoEdit()" class="text-xs text-inkSub hover:text-ink px-3.5 py-2 rounded-xl">キャンセル</button>
+          <button onclick="saveTodoEdit()" class="bg-ink text-surface text-xs font-medium px-5 py-2 rounded-xl hover:bg-accent transition-colors">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-ink text-surface text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <!-- Firebase SDK (Module) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import {
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      doc,
+      getDoc,
+      setDoc,
+      deleteDoc,
+      collection,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCoihO41ZDb6pjqAeZO4ZtcW2H_TfWf_Hk",
+      authDomain: "folio-memo-app.firebaseapp.com",
+      projectId: "folio-memo-app",
+      storageBucket: "folio-memo-app.firebasestorage.app",
+      messagingSenderId: "90276635162",
+      appId: "1:90276635162:web:09275f4ad7b7e4ce35e7a3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+
+    window._folioFirebase = {
+      currentUser: null,
+      async saveMeta(stateObj) {
+        if (!this.currentUser) return;
+        const userRef = doc(db, 'users', this.currentUser.uid);
+        await setDoc(userRef, {
+          philosophy: stateObj.philosophy || '',
+          habits: stateObj.habits || [],
+          todos: stateObj.todos || [],
+          updatedAt: Date.now()
+        }, { merge: true });
+      },
+      async saveNote(note) {
+        if (!this.currentUser || !note?.id) return;
+        const noteRef = doc(db, 'users', this.currentUser.uid, 'notes', note.id);
+        await setDoc(noteRef, { ...note, updatedAt: Date.now() });
+      },
+      async deleteNote(noteId) {
+        if (!this.currentUser || !noteId) return;
+        const noteRef = doc(db, 'users', this.currentUser.uid, 'notes', noteId);
+        await deleteDoc(noteRef);
+      },
+      async loadAll() {
+        if (!this.currentUser) return null;
+        const uid = this.currentUser.uid;
+        const userRef = doc(db, 'users', uid);
+        const userSnap = await getDoc(userRef);
+        const notesCol = collection(db, 'users', uid, 'notes');
+        const notesSnap = await getDocs(notesCol);
+        const notes = notesSnap.docs.map(d => d.data());
+        const meta = userSnap.exists() ? userSnap.data() : {};
+
+        // 旧形式（users/{uid}.notes 配列）が残っていたら初回だけ自動移行
+        if (notes.length === 0 && Array.isArray(meta.notes) && meta.notes.length > 0) {
+          for (const n of meta.notes) {
+            if (n && n.id) await setDoc(doc(db, 'users', uid, 'notes', n.id), n);
+          }
+          notes.push(...meta.notes);
+          await setDoc(userRef, { notes: [] }, { merge: true });
+        }
+
+        return {
+          philosophy: meta.philosophy,
+          habits: meta.habits,
+          todos: meta.todos,
+          notes
+        };
+      },
+      async signIn() {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      },
+      async signOut() {
+        await signOut(auth);
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      window._folioFirebase.currentUser = user;
+      const label = document.getElementById('auth-label');
+      if (user) {
+        label.textContent = user.displayName ? user.displayName.split(' ')[0] : '同期中';
+        try {
+          const remote = await window._folioFirebase.loadAll();
+          if (remote && (remote.philosophy !== undefined || remote.notes.length > 0 || (remote.todos && remote.todos.length > 0))) {
+            window.applyRemoteState(remote);
+            window.showToast('クラウドと同期しました');
+          } else {
+            await window._folioFirebase.saveMeta(window.getAppState());
+            for (const n of (window.getAppState().notes || [])) {
+              await window._folioFirebase.saveNote(n);
+            }
+          }
+        } catch (err) {
+          console.error('Firestore load error:', err);
+        }
+      } else {
+        label.textContent = 'ログイン';
+      }
+    });
+  </script>
 
   <script>
+    // =========================================================================
+    // 初期データ & 状態管理
+    // =========================================================================
     const STORAGE_KEY = 'folio_data_v1';
     const todayStr = new Date().toISOString().split('T')[0];
+    const currentYear = new Date().getFullYear();
+    const lastYearToday = `${currentYear - 1}-${todayStr.slice(5)}`;
 
     const defaultData = {
       philosophy: "1. 自分のペースと余白を大切にする。\n2. 完璧を目指すより、小さく試して振り返る。\n3. 心が動いた瞬間は、忘れないうちに言葉にして残す。",
       habits: [
-        { id: 'h1', title: '朝に白湯を飲んで深呼吸する', startDate: todayStr, targetDays: 30, completedDates: [] }
+        { id: 'h1', title: '朝に白湯を飲んで深呼吸する', startDate: getOffsetDate(-12), targetDays: 30, completedDates: [getOffsetDate(-12), getOffsetDate(-11), getOffsetDate(-9), getOffsetDate(-7), getOffsetDate(-4), getOffsetDate(-2)] },
+        { id: 'h2', title: '寝る前に10分だけ本を読む', startDate: getOffsetDate(-5), targetDays: 30, completedDates: [getOffsetDate(-5), getOffsetDate(-4), getOffsetDate(-2)] }
       ],
       todos: [
-        { id: 't1', text: 'Folioに最初のリーフを書いてみる', done: false, dueDate: '' }
+        { id: 't1', text: 'Folioをホーム画面に追加する', dueDate: todayStr, done: false, createdAt: Date.now() },
+        { id: 't2', text: '今月読んだ本のリーフを書く', dueDate: '', done: false, createdAt: Date.now() - 1000 }
       ],
       notes: [
         {
           id: 'n1',
+          type: 'diary',
+          title: '静かな雨の日の振り返り',
+          body: '去年の今日は少し焦っていたけれど、こうして1年経ってみるとちゃんと前に進んでいると感じる。温かいコーヒーが美味しい。',
+          date: lastYearToday,
+          tags: ['日常', '雨'],
+          images: [],
+          isPublic: false,
+          isPinned: false
+        },
+        {
+          id: 'n2',
           type: 'idea',
-          title: 'リーフについて',
-          body: '日記や記事にするほどでもない読書メモや、ふとした気づきを挟んでおく場所。[[今日の記録]] のように書くとノート同士がつながります。',
-          date: todayStr,
-          tags: ['ガイド'],
+          title: '余白のある道具',
+          body: '「いい道具は、自分の思考のノイズを減らしてくれる」。メモアプリも機能を増やしすぎず、ブラウンの余白を大事にしたい。',
+          date: getOffsetDate(-3),
+          tags: ['読書メモ', 'デザイン'],
           images: [],
           isPublic: false,
           isPinned: true
+        },
+        {
+          id: 'n3',
+          type: 'article',
+          title: '冬の仙台・定禅寺通を歩く',
+          body: '夕暮れ前の少し冷たい空気の中、ケヤキ並木をゆっくり歩いた。\n\n急いで目的地に向かうのではなく、光が落ちていく様子や街の音を拾いながら歩く時間は、頭の中を整理するのにちょうどいい。\n\n関連：[[余白のある道具]]',
+          date: getOffsetDate(-7),
+          tags: ['散歩', '旅', '仙台'],
+          images: [],
+          isPublic: true,
+          isPinned: false
         }
       ]
     };
 
+    function getOffsetDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
     let state = loadData();
-    if (!Array.isArray(state.todos)) state.todos = [];
     let currentView = 'home';
     let filterType = 'all';
     let notesDisplayMode = 'gallery';
     let calendarMonth = new Date();
     let editingNoteId = null;
-    let editingTodoId = null;
     let editingImages = [];
     let currentEditorType = 'diary';
     let currentSerendipityId = null;
+    let editingTodoId = null;
+
+    window.getAppState = () => state;
+    window.applyRemoteState = (remote) => {
+      if (remote.philosophy !== undefined) state.philosophy = remote.philosophy;
+      if (Array.isArray(remote.habits)) state.habits = remote.habits;
+      if (Array.isArray(remote.todos)) state.todos = remote.todos;
+      if (Array.isArray(remote.notes) && remote.notes.length > 0) state.notes = remote.notes;
+      saveLocalSafe();
+      renderAllCurrent();
+    };
 
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultData));
+        const parsed = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultData));
+        if (!Array.isArray(parsed.todos)) parsed.todos = [];
+        if (!Array.isArray(parsed.habits)) parsed.habits = [];
+        if (!Array.isArray(parsed.notes)) parsed.notes = [];
+        return parsed;
       } catch (e) {
         return JSON.parse(JSON.stringify(defaultData));
       }
     }
 
-    function saveData() {
+    function saveLocalSafe() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        console.warn('localStorage capacity exceeded, relying on Firestore cache:', e);
-      }
-      if (window.saveMetaToCloud) {
-        window.saveMetaToCloud(state.philosophy, state.habits, state.todos);
+        // localStorage 5MB上限到達時はFirestore永続キャッシュ側に任せる
+        console.warn('localStorage quota exceeded, skipped local copy.');
       }
     }
 
+    function saveMeta() {
+      saveLocalSafe();
+      if (window._folioFirebase && window._folioFirebase.currentUser) {
+        window._folioFirebase.saveMeta(state).catch(console.error);
+      }
+    }
+
+    function saveNoteRemote(note) {
+      saveLocalSafe();
+      if (window._folioFirebase && window._folioFirebase.currentUser) {
+        window._folioFirebase.saveNote(note).catch(console.error);
+      }
+    }
+
+    function deleteNoteRemote(noteId) {
+      saveLocalSafe();
+      if (window._folioFirebase && window._folioFirebase.currentUser) {
+        window._folioFirebase.deleteNote(noteId).catch(console.error);
+      }
+    }
+
+    async function toggleAuth() {
+      if (!window._folioFirebase) return;
+      try {
+        if (window._folioFirebase.currentUser) {
+          if (confirm('ログアウトしますか？')) {
+            await window._folioFirebase.signOut();
+            showToast('ログアウトしました');
+          }
+        } else {
+          await window._folioFirebase.signIn();
+        }
+      } catch (e) {
+        console.error(e);
+        showToast('認証に失敗しました');
+      }
+    }
+
+    // =========================================================================
+    // 初期化 & Service Worker & 共有受信
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW register failed:', e));
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
       lucide.createIcons();
       updateTodayLabel();
@@ -479,7 +704,7 @@
 
       if (action === 'new') {
         openEditor(null, {
-          type: ['diary', 'idea', 'article', 'leaf'].includes(type) ? (type === 'leaf' ? 'idea' : type) : 'idea',
+          type: ['diary', 'idea', 'article'].includes(type) ? type : 'idea',
           title: title || '',
           body: [text, url].filter(Boolean).join('\n\n')
         });
@@ -513,15 +738,26 @@
       setTimeout(() => t.classList.add('opacity-0'), 2200);
     }
 
+    // =========================================================================
+    // ビュー切り替え
+    // =========================================================================
+    function renderAllCurrent() {
+      if (currentView === 'home') renderHome();
+      if (currentView === 'notes') renderNotes();
+      if (currentView === 'tasks') renderTodos();
+      if (currentView === 'settings') renderSettings();
+      lucide.createIcons();
+    }
+
     function switchView(view) {
       currentView = view;
-      ['home', 'notes', 'todos', 'settings'].forEach(v => {
+      ['home', 'notes', 'tasks', 'settings'].forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
         const pcBtn = document.getElementById(`nav-pc-${v}`);
         if (pcBtn) {
           pcBtn.className = v === view
-            ? 'px-4 py-1.5 rounded-lg text-xs font-medium bg-surface text-ink shadow-sm transition-all'
-            : 'px-4 py-1.5 rounded-lg text-xs font-medium text-inkSub hover:text-ink transition-all';
+            ? 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface text-ink shadow-sm transition-all'
+            : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-inkSub hover:text-ink transition-all';
         }
         const mbBtn = document.getElementById(`nav-mb-${v}`);
         if (mbBtn) {
@@ -530,16 +766,14 @@
             : 'flex flex-col items-center gap-1 text-inkMuted';
         }
       });
-
-      if (view === 'home') renderHome();
-      if (view === 'notes') renderNotes();
-      if (view === 'todos') renderTodos();
-      if (view === 'settings') renderSettings();
-      lucide.createIcons();
+      renderAllCurrent();
     }
 
+    // =========================================================================
+    // 1. ホーム
+    // =========================================================================
     function renderHome() {
-      document.getElementById('philosophy-display').textContent = state.philosophy;
+      document.getElementById('philosophy-display').textContent = state.philosophy || '';
       renderHabits();
       renderOnThisDay();
       if (!currentSerendipityId) refreshSerendipity();
@@ -547,56 +781,29 @@
       renderPinnedNotes();
     }
 
-    function renderPinnedNotes() {
-      const section = document.getElementById('pinned-section');
-      const container = document.getElementById('pinned-container');
-      const pinned = (state.notes || []).filter(n => n.isPinned);
-
-      if (pinned.length === 0) {
-        section.classList.add('hidden');
-        return;
-      }
-
-      section.classList.remove('hidden');
-      container.innerHTML = pinned.map(n => `
-        <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl p-4 cursor-pointer hover:border-inkSub/50 transition-all space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] text-inkSub bg-surfaceSub px-1.5 py-0.5 rounded">${labelOfType(n.type)}</span>
-            <span class="text-[10px] text-inkMuted">${n.date || ''}</span>
-          </div>
-          <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || (n.body || '').slice(0, 24))}</h3>
-          <p class="text-xs text-inkSub line-clamp-2 leading-relaxed">${escapeHtml(n.body || '')}</p>
-        </div>
-      `).join('');
-      lucide.createIcons();
-    }
-
     function renderHabits() {
       const container = document.getElementById('habits-container');
-      if (!state.habits || state.habits.length === 0) {
+      if (!state.habits.length) {
         container.innerHTML = `<div class="col-span-full bg-surface border border-line rounded-2xl p-6 text-center text-xs text-inkMuted">まだ習慣がありません。「管理」から30日習慣を追加できます。</div>`;
         return;
       }
 
       container.innerHTML = state.habits.map(habit => {
-        const start = new Date(habit.startDate || todayStr);
+        const start = new Date(habit.startDate);
         const doneSet = new Set(habit.completedDates || []);
         const doneToday = doneSet.has(todayStr);
         const count = (habit.completedDates || []).length;
-        const target = habit.targetDays || 30;
 
         let dotsHtml = '';
-        for (let i = 0; i < target; i++) {
+        for (let i = 0; i < (habit.targetDays || 30); i++) {
           const d = new Date(start);
           d.setDate(start.getDate() + i);
           const dStr = d.toISOString().split('T')[0];
           const isDone = doneSet.has(dStr);
           const isToday = dStr === todayStr;
-
           let dotClass = 'bg-surfaceSub';
           if (isDone) dotClass = 'bg-ink';
           else if (isToday) dotClass = 'bg-surfaceSub ring-1 ring-ink/40';
-
           dotsHtml += `<button onclick="toggleHabitDate('${habit.id}', '${dStr}')" title="${dStr}" class="habit-dot w-full aspect-square rounded-[4px] ${dotClass}"></button>`;
         }
 
@@ -605,9 +812,9 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-sm font-medium text-ink">${escapeHtml(habit.title)}</h3>
-                <p class="text-[11px] text-inkMuted mt-0.5">${count} / ${target} 日達成</p>
+                <p class="text-[11px] text-inkMuted mt-0.5">${count} / ${habit.targetDays || 30} 日達成</p>
               </div>
-              <button onclick="toggleHabitDate('${habit.id}', '${todayStr}')" class="px-3 py-1 rounded-full text-xs font-medium transition-all ${doneToday ? 'bg-ink text-[#FCF9F6]' : 'bg-canvas border border-line text-inkSub hover:text-ink'}">
+              <button onclick="toggleHabitDate('${habit.id}', '${todayStr}')" class="px-3 py-1 rounded-full text-xs font-medium transition-all ${doneToday ? 'bg-ink text-surface' : 'bg-canvas border border-line text-inkSub hover:text-ink'}">
                 ${doneToday ? '今日 ✓' : '今日チェック'}
               </button>
             </div>
@@ -624,20 +831,18 @@
       const idx = habit.completedDates.indexOf(dateStr);
       if (idx >= 0) habit.completedDates.splice(idx, 1);
       else habit.completedDates.push(dateStr);
-      saveData();
+      saveMeta();
       renderHabits();
     }
 
     function renderOnThisDay() {
       const container = document.getElementById('on-this-day-container');
       const md = todayStr.slice(5);
-      const pastNotes = (state.notes || []).filter(n => n.date && n.date.slice(5) === md && n.date !== todayStr);
-
-      if (pastNotes.length === 0) {
+      const pastNotes = state.notes.filter(n => n.date && n.date.slice(5) === md && n.date !== todayStr);
+      if (!pastNotes.length) {
         container.innerHTML = `<p class="text-xs text-inkMuted leading-relaxed">過去の同じ日付（${md.replace('-', '/')}）の記録はまだありません。今日の日記を書くと、来年ここに静かに浮かび上がります。</p>`;
         return;
       }
-
       const n = pastNotes[0];
       container.innerHTML = `
         <div onclick="openDetail('${n.id}')" class="cursor-pointer group space-y-2">
@@ -649,15 +854,14 @@
     }
 
     function refreshSerendipity() {
-      const leaves = (state.notes || []).filter(n => n.type === 'idea' || n.type === 'article');
-      if (leaves.length === 0) currentSerendipityId = null;
-      else currentSerendipityId = leaves[Math.floor(Math.random() * leaves.length)].id;
+      const pool = state.notes.filter(n => n.type === 'idea' || n.type === 'article');
+      currentSerendipityId = pool.length ? pool[Math.floor(Math.random() * pool.length)].id : null;
       renderSerendipityCard();
     }
 
     function renderSerendipityCard() {
       const container = document.getElementById('serendipity-container');
-      const n = (state.notes || []).find(item => item.id === currentSerendipityId);
+      const n = state.notes.find(item => item.id === currentSerendipityId);
       if (!n) {
         container.innerHTML = `<p class="text-xs text-inkMuted">まだリーフがありません。</p>`;
         return;
@@ -671,170 +875,57 @@
       `;
     }
 
-    // タスク（ToDo）
-    function renderTodos() {
-      const list = document.getElementById('todos-list');
-      const clearBtn = document.getElementById('clear-todos-btn');
-      const todos = state.todos || [];
-      const hasDone = todos.some(t => t.done);
-      clearBtn.classList.toggle('hidden', !hasDone);
-
-      if (todos.length === 0) {
-        list.innerHTML = `<div class="p-10 text-center text-xs text-inkMuted">タスクはまだありません。</div>`;
+    function renderPinnedNotes() {
+      const section = document.getElementById('pinned-section');
+      const container = document.getElementById('pinned-container');
+      const pinned = state.notes.filter(n => n.isPinned);
+      if (!pinned.length) {
+        section.classList.add('hidden');
         return;
       }
-
-      const sorted = [...todos].sort((a, b) => {
-        if (Boolean(a.done) !== Boolean(b.done)) return Number(a.done) - Number(b.done);
-        const da = a.dueDate || '9999-12-31';
-        const db = b.dueDate || '9999-12-31';
-        return da.localeCompare(db);
-      });
-
-      list.innerHTML = sorted.map(t => {
-        let dueBadge = '';
-        if (t.dueDate) {
-          const isOverdue = !t.done && t.dueDate < todayStr;
-          const isTodayDue = !t.done && t.dueDate === todayStr;
-          const badgeClass = isOverdue
-            ? 'text-[#FCF9F6] bg-[#8C4A3E]'
-            : isTodayDue
-              ? 'text-ink bg-surfaceSub font-medium'
-              : 'text-inkMuted bg-canvas';
-          const label = isOverdue ? `期限切れ ${t.dueDate.slice(5).replace('-', '/')}`
-            : isTodayDue ? '今日'
-            : t.dueDate.slice(5).replace('-', '/');
-          dueBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${badgeClass}">${label}</span>`;
-        }
-
-        return `
-          <div class="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-canvas/50 transition-colors">
-            <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
-              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="w-4 h-4 rounded accent-ink shrink-0">
-              <span class="text-sm truncate ${t.done ? 'line-through text-inkMuted' : 'text-ink'}">${escapeHtml(t.text)}</span>
-            </label>
-            <div class="flex items-center gap-1 shrink-0">
-              ${dueBadge}
-              <button onclick="openTodoEdit('${t.id}')" class="text-inkMuted hover:text-ink p-1 rounded-lg hover:bg-surfaceSub shrink-0" title="編集">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
-              <button onclick="deleteTodo('${t.id}')" class="text-inkMuted hover:text-red-600 p-1 rounded-lg hover:bg-surfaceSub shrink-0" title="削除">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
-            </div>
+      section.classList.remove('hidden');
+      container.innerHTML = pinned.map(n => `
+        <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl p-4 cursor-pointer hover:border-inkSub/50 transition-all space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] text-inkMuted">
+            <span>${labelOfType(n.type)} · ${n.date}</span>
+            <i data-lucide="pin" class="w-3 h-3 text-accent"></i>
           </div>
-        `;
-      }).join('');
-      lucide.createIcons();
+          <h4 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || (n.body || '').slice(0, 28))}</h4>
+          <p class="text-xs text-inkSub line-clamp-2">${escapeHtml(n.body || '')}</p>
+        </div>
+      `).join('');
     }
 
-    function addTodo(e) {
-      e.preventDefault();
-      const input = document.getElementById('new-todo-input');
-      const dueInput = document.getElementById('new-todo-due');
-      const text = input.value.trim();
-      if (!text) return;
-      state.todos.unshift({
-        id: 't_' + Date.now(),
-        text,
-        done: false,
-        dueDate: dueInput.value || ''
-      });
-      input.value = '';
-      dueInput.value = '';
-      saveData();
-      renderTodos();
-    }
-
-    function openTodoEdit(id) {
-      const t = state.todos.find(item => item.id === id);
-      if (!t) return;
-      editingTodoId = id;
-      document.getElementById('edit-todo-text').value = t.text || '';
-      document.getElementById('edit-todo-due').value = t.dueDate || '';
-      document.getElementById('todo-edit-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('edit-todo-text').focus(), 50);
-    }
-
-    function closeTodoEdit() {
-      editingTodoId = null;
-      document.getElementById('todo-edit-modal').classList.add('hidden');
-    }
-
-    function saveTodoEdit(e) {
-      e.preventDefault();
-      if (!editingTodoId) return;
-      const t = state.todos.find(item => item.id === editingTodoId);
-      if (!t) return;
-      const text = document.getElementById('edit-todo-text').value.trim();
-      if (!text) return;
-      t.text = text;
-      t.dueDate = document.getElementById('edit-todo-due').value || '';
-      saveData();
-      closeTodoEdit();
-      renderTodos();
-      showToast('タスクを更新しました');
-    }
-
-    function toggleTodo(id) {
-      const t = state.todos.find(item => item.id === id);
-      if (!t) return;
-      t.done = !t.done;
-      saveData();
-      renderTodos();
-    }
-
-    function deleteTodo(id) {
-      state.todos = state.todos.filter(item => item.id !== id);
-      saveData();
-      renderTodos();
-    }
-
-    function clearCompletedTodos() {
-      state.todos = state.todos.filter(item => !item.done);
-      saveData();
-      renderTodos();
-      showToast('完了済みタスクを削除しました');
-    }
-
-    function setFilterType(type) {
-      filterType = type;
-      renderNotes();
-    }
-
-    function setNotesDisplayMode(mode) {
-      notesDisplayMode = mode;
-      renderNotes();
-    }
+    // =========================================================================
+    // 2. 記録一覧
+    // =========================================================================
+    function setFilterType(type) { filterType = type; renderNotes(); }
+    function setNotesDisplayMode(mode) { notesDisplayMode = mode; renderNotes(); }
 
     function renderNotes() {
       ['all', 'diary', 'idea', 'article'].forEach(t => {
-        const btn = document.getElementById(`filter-${t}`);
-        btn.className = t === filterType
-          ? 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-ink text-[#FCF9F6] transition-colors'
+        document.getElementById(`filter-${t}`).className = t === filterType
+          ? 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-ink text-surface transition-colors'
           : 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap text-inkSub hover:bg-surfaceSub transition-colors';
       });
       ['list', 'gallery', 'calendar'].forEach(m => {
-        const btn = document.getElementById(`mode-${m}`);
-        btn.className = m === notesDisplayMode
+        document.getElementById(`mode-${m}`).className = m === notesDisplayMode
           ? 'p-1.5 rounded-lg bg-surface text-ink shadow-sm transition-all'
           : 'p-1.5 rounded-lg text-inkMuted hover:text-ink transition-all';
       });
 
       const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
-      const filtered = (state.notes || [])
+      const filtered = state.notes
         .filter(n => filterType === 'all' || n.type === filterType)
         .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q) || (n.tags || []).some(tg => tg.toLowerCase().includes(q)))
-        .sort((a, b) => (Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned))) || (b.date || '').localeCompare(a.date || ''));
+        .sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0) || (b.date || '').localeCompare(a.date || ''));
 
       const container = document.getElementById('notes-container');
-
       if (notesDisplayMode === 'calendar') {
         renderCalendarView(container, filtered);
         return;
       }
-
-      if (filtered.length === 0) {
+      if (!filtered.length) {
         container.innerHTML = `<div class="py-16 text-center text-xs text-inkMuted">該当する記録がありません。</div>`;
         return;
       }
@@ -846,9 +937,9 @@
               <div onclick="openDetail('${n.id}')" class="p-4 hover:bg-canvas/70 cursor-pointer flex items-center justify-between gap-4 transition-colors">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 mb-1">
-                    <span class="text-[11px] text-inkMuted font-mono">${n.date || ''}</span>
+                    <span class="text-[11px] text-inkMuted font-mono">${n.date}</span>
                     <span class="text-[10px] text-inkSub bg-surfaceSub px-1.5 py-0.5 rounded">${labelOfType(n.type)}</span>
-                    ${n.isPinned ? `<span class="text-[10px] text-accent flex items-center gap-0.5"><i data-lucide="pin" class="w-3 h-3"></i></span>` : ''}
+                    ${n.isPinned ? `<i data-lucide="pin" class="w-3 h-3 text-accent"></i>` : ''}
                   </div>
                   <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || (n.body || '').slice(0, 32))}</h3>
                 </div>
@@ -857,7 +948,6 @@
             `).join('')}
           </div>
         `;
-        lucide.createIcons();
       } else {
         container.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -865,27 +955,24 @@
               <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl overflow-hidden cursor-pointer hover:border-inkSub/50 transition-all flex flex-col">
                 ${n.images && n.images.length
                   ? `<img src="${n.images[0]}" class="w-full h-36 object-cover border-b border-line">`
-                  : `<div class="w-full h-20 bg-canvas/80 border-b border-line flex items-center justify-between px-4 text-[11px] text-inkMuted"><span>${labelOfType(n.type)}</span>${n.isPinned ? `<i data-lucide="pin" class="w-3.5 h-3.5 text-accent"></i>` : ''}</div>`
+                  : `<div class="w-full h-14 bg-canvas/80 border-b border-line flex items-center justify-between px-4 text-[11px] text-inkMuted"><span>${labelOfType(n.type)}</span>${n.isPinned ? '<i data-lucide="pin" class="w-3 h-3 text-accent"></i>' : ''}</div>`
                 }
                 <div class="p-4 flex-1 flex flex-col justify-between space-y-2">
                   <div>
                     <h3 class="text-sm font-medium text-ink line-clamp-2 mb-1">${escapeHtml(n.title || (n.body || '').slice(0, 28))}</h3>
-                    <p class="text-xs text-inkSub line-clamp-2 leading-relaxed">${escapeHtml(n.body)}</p>
+                    <p class="text-xs text-inkSub line-clamp-2 leading-relaxed">${escapeHtml(n.body || '')}</p>
                   </div>
                   <div class="flex items-center justify-between pt-2 text-[10px] text-inkMuted">
-                    <span>${n.date || ''}</span>
-                    <div class="flex items-center gap-2">
-                      ${n.isPinned && n.images && n.images.length ? `<i data-lucide="pin" class="w-3 h-3 text-accent"></i>` : ''}
-                      ${n.isPublic ? `<span class="flex items-center gap-0.5"><i data-lucide="globe" class="w-3 h-3"></i>共有中</span>` : ''}
-                    </div>
+                    <span>${n.date}</span>
+                    ${n.isPublic ? `<span class="flex items-center gap-0.5"><i data-lucide="globe" class="w-3 h-3"></i>共有中</span>` : ''}
                   </div>
                 </div>
               </div>
             `).join('')}
           </div>
         `;
-        lucide.createIcons();
       }
+      lucide.createIcons();
     }
 
     function renderCalendarView(container, notes) {
@@ -893,32 +980,24 @@
       const month = calendarMonth.getMonth();
       const firstDay = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-
       const byDate = {};
-      notes.forEach(n => {
-        if (!byDate[n.date]) byDate[n.date] = [];
-        byDate[n.date].push(n);
-      });
+      notes.forEach(n => { (byDate[n.date] = byDate[n.date] || []).push(n); });
 
       let cells = '';
-      for (let i = 0; i < firstDay; i++) {
-        cells += `<div class="h-16 md:h-20 border-b border-r border-line/60 bg-canvas/30"></div>`;
-      }
+      for (let i = 0; i < firstDay; i++) cells += `<div class="h-16 md:h-20 border-b border-r border-line/60 bg-canvas/30"></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const dayNotes = byDate[dStr] || [];
         const isToday = dStr === todayStr;
-
         cells += `
           <div class="h-16 md:h-20 border-b border-r border-line/60 p-1.5 flex flex-col justify-between bg-surface ${isToday ? 'ring-1 ring-inset ring-ink/30' : ''}">
             <span class="text-[11px] ${isToday ? 'font-semibold text-ink' : 'text-inkMuted'}">${d}</span>
             <div class="flex flex-wrap gap-1">
-              ${dayNotes.map(n => `<button onclick="openDetail('${n.id}')" title="${escapeHtml(n.title || labelOfType(n.type))}" class="w-2.5 h-2.5 rounded-full bg-ink/80 hover:scale-125 transition-transform"></button>`).join('')}
+              ${dayNotes.map(n => `<button onclick="openDetail('${n.id}')" title="${escapeHtml(n.title || labelOfType(n.type))}" class="w-2.5 h-2.5 rounded-full bg-accent hover:scale-125 transition-transform"></button>`).join('')}
             </div>
           </div>
         `;
       }
-
       container.innerHTML = `
         <div class="bg-surface border border-line rounded-2xl overflow-hidden">
           <div class="px-4 py-3 border-b border-line flex items-center justify-between">
@@ -940,6 +1019,125 @@
       renderNotes();
     }
 
+    // =========================================================================
+    // 3. タスクリスト（締め切り日・編集対応）
+    // =========================================================================
+    function renderTodos() {
+      const container = document.getElementById('todos-container');
+      const list = [...(state.todos || [])].sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+        if (a.dueDate) return -1;
+        if (b.dueDate) return 1;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-surface border border-line rounded-2xl p-8 text-center text-xs text-inkMuted">タスクはありません。穏やかな一日を。</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const isOverdue = !t.done && t.dueDate && t.dueDate < todayStr;
+        const isDueToday = !t.done && t.dueDate && t.dueDate === todayStr;
+        const dueClass = isOverdue
+          ? 'text-red-700 bg-red-50 border-red-200'
+          : isDueToday
+          ? 'text-ink bg-surfaceSub border-line font-medium'
+          : 'text-inkMuted bg-canvas border-line/70';
+
+        return `
+          <div class="bg-surface border border-line rounded-xl px-4 py-3 flex items-center gap-3">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="w-4 h-4 rounded accent-[#5C4D42] cursor-pointer shrink-0">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm ${t.done ? 'line-through text-inkMuted' : 'text-ink'} break-words">${escapeHtml(t.text)}</p>
+              ${t.dueDate ? `<span class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded border ${dueClass}">${isOverdue ? '期限切れ · ' : isDueToday ? '今日 · ' : ''}${t.dueDate}</span>` : ''}
+            </div>
+            <button onclick="openTodoEdit('${t.id}')" class="p-1.5 text-inkMuted hover:text-ink rounded-lg hover:bg-surfaceSub transition-colors shrink-0" title="編集">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="deleteTodo('${t.id}')" class="p-1.5 text-inkMuted hover:text-red-600 rounded-lg hover:bg-surfaceSub transition-colors shrink-0" title="削除">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function addTodo() {
+      const textInput = document.getElementById('new-todo-text');
+      const dueInput = document.getElementById('new-todo-due');
+      const text = textInput.value.trim();
+      if (!text) return;
+      state.todos.unshift({
+        id: 't_' + Date.now(),
+        text,
+        dueDate: dueInput.value || '',
+        done: false,
+        createdAt: Date.now()
+      });
+      textInput.value = '';
+      dueInput.value = '';
+      saveMeta();
+      renderTodos();
+    }
+
+    function toggleTodo(id) {
+      const t = state.todos.find(item => item.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveMeta();
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      state.todos = state.todos.filter(item => item.id !== id);
+      saveMeta();
+      renderTodos();
+    }
+
+    function clearCompletedTodos() {
+      const before = state.todos.length;
+      state.todos = state.todos.filter(t => !t.done);
+      if (state.todos.length !== before) {
+        saveMeta();
+        renderTodos();
+        showToast('完了済みタスクを整理しました');
+      }
+    }
+
+    function openTodoEdit(id) {
+      const t = state.todos.find(item => item.id === id);
+      if (!t) return;
+      editingTodoId = id;
+      document.getElementById('edit-todo-text').value = t.text || '';
+      document.getElementById('edit-todo-due').value = t.dueDate || '';
+      document.getElementById('todo-edit-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTodoEdit() {
+      editingTodoId = null;
+      document.getElementById('todo-edit-modal').classList.add('hidden');
+    }
+
+    function saveTodoEdit() {
+      const t = state.todos.find(item => item.id === editingTodoId);
+      if (!t) return;
+      const newText = document.getElementById('edit-todo-text').value.trim();
+      if (!newText) { showToast('内容を入力してください'); return; }
+      t.text = newText;
+      t.dueDate = document.getElementById('edit-todo-due').value || '';
+      saveMeta();
+      closeTodoEdit();
+      renderTodos();
+      showToast('タスクを更新しました');
+    }
+
+    // =========================================================================
+    // 4. エディタ・書式・リンク・詳細モーダル
+    // =========================================================================
     function openEditor(noteId = null, prefill = null) {
       editingNoteId = noteId;
       editingImages = [];
@@ -954,8 +1152,8 @@
         document.getElementById('ed-title').value = n.title || '';
         document.getElementById('ed-body').value = n.body || '';
         document.getElementById('ed-tags').value = (n.tags || []).join(', ');
-        document.getElementById('ed-is-pinned').checked = !!n.isPinned;
         document.getElementById('ed-is-public').checked = !!n.isPublic;
+        document.getElementById('ed-is-pinned').checked = !!n.isPinned;
         editingImages = [...(n.images || [])];
         deleteBtn.classList.remove('hidden');
       } else {
@@ -964,39 +1162,123 @@
         document.getElementById('ed-title').value = prefill?.title || '';
         document.getElementById('ed-body').value = prefill?.body || '';
         document.getElementById('ed-tags').value = prefill?.tags ? prefill.tags.join(', ') : '';
-        document.getElementById('ed-is-pinned').checked = false;
         document.getElementById('ed-is-public').checked = false;
+        document.getElementById('ed-is-pinned').checked = false;
         deleteBtn.classList.add('hidden');
       }
 
       renderEditorImages();
       modal.classList.remove('hidden');
+      updateEditorViewport();
       lucide.createIcons();
     }
 
     function closeEditor() {
-      document.getElementById('editor-modal').classList.add('hidden');
+      const modal = document.getElementById('editor-modal');
+      const sheet = document.getElementById('editor-sheet');
+      modal.classList.add('hidden');
+      modal.style.top = '';
+      modal.style.height = '';
+      sheet.style.height = '';
+    }
+
+    // ソフトウェアキーボード表示時にエディタと下部バーを追従させる
+    function updateEditorViewport() {
+      const modal = document.getElementById('editor-modal');
+      const sheet = document.getElementById('editor-sheet');
+      if (!modal || !sheet || modal.classList.contains('hidden')) return;
+      if (window.innerWidth >= 768) {
+        modal.style.top = '';
+        modal.style.height = '';
+        sheet.style.height = '';
+        return;
+      }
+      if (window.visualViewport) {
+        const vv = window.visualViewport;
+        modal.style.top = `${vv.offsetTop}px`;
+        modal.style.height = `${vv.height}px`;
+        sheet.style.height = `${Math.floor(vv.height * 0.96)}px`;
+      }
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateEditorViewport);
+      window.visualViewport.addEventListener('scroll', updateEditorViewport);
+    }
+
+    function applyFormat(kind) {
+      const ta = document.getElementById('ed-body');
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const selected = ta.value.slice(start, end);
+      let insert = '';
+      let cursorOffset = 0;
+
+      if (kind === 'bold') {
+        insert = `**${selected || '太字'}**`;
+        cursorOffset = selected ? insert.length : 4;
+      } else {
+        const prefixMap = { heading: '## ', list: '- ', todo: '- [ ] ', quote: '> ' };
+        const prefix = prefixMap[kind] || '';
+        const before = ta.value.slice(0, start);
+        const needNewline = before.length > 0 && !before.endsWith('\n');
+        insert = `${needNewline ? '\n' : ''}${prefix}${selected}`;
+        cursorOffset = insert.length;
+      }
+
+      ta.value = ta.value.slice(0, start) + insert + ta.value.slice(end);
+      ta.focus();
+      const pos = start + cursorOffset;
+      ta.setSelectionRange(pos, pos);
     }
 
     function setEditorType(type) {
       currentEditorType = type;
       ['diary', 'idea', 'article'].forEach(t => {
-        const btn = document.getElementById(`ed-type-${t}`);
-        btn.className = t === type
+        document.getElementById(`ed-type-${t}`).className = t === type
           ? 'px-2.5 py-1 rounded-md text-xs font-medium bg-surface text-ink shadow-sm transition-all'
           : 'px-2.5 py-1 rounded-md text-xs font-medium text-inkSub hover:text-ink transition-all';
       });
       document.getElementById('ed-public-toggle-wrap').classList.toggle('hidden', type !== 'article');
     }
 
+    function openLinkPicker() {
+      const list = document.getElementById('link-picker-list');
+      const candidates = state.notes.filter(n => n.id !== editingNoteId && n.title);
+      if (!candidates.length) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-inkMuted">リンクできるタイトル付きの記録がありません。</div>`;
+      } else {
+        list.innerHTML = candidates.map(n => `
+          <button type="button" onclick="insertNoteLink('${escapeJs(n.title)}')" class="w-full text-left px-4 py-3 hover:bg-canvas transition-colors">
+            <div class="text-sm font-medium text-ink">${escapeHtml(n.title)}</div>
+            <div class="text-[11px] text-inkMuted">${labelOfType(n.type)} · ${n.date}</div>
+          </button>
+        `).join('');
+      }
+      document.getElementById('link-picker-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeLinkPicker() {
+      document.getElementById('link-picker-modal').classList.add('hidden');
+    }
+
+    function insertNoteLink(title) {
+      const ta = document.getElementById('ed-body');
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const token = `[[${title}]]`;
+      ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+      closeLinkPicker();
+      ta.focus();
+      const pos = start + token.length;
+      ta.setSelectionRange(pos, pos);
+    }
+
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-      if (editingImages.length >= 2) {
-        showToast('写真は最大2枚まで添付できます');
-        return;
-      }
-
+      if (editingImages.length >= 2) { showToast('写真は最大2枚まで添付できます'); return; }
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
@@ -1006,8 +1288,7 @@
           const scale = Math.min(1, maxW / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           editingImages.push(canvas.toDataURL('image/jpeg', 0.72));
           renderEditorImages();
         };
@@ -1018,11 +1299,10 @@
     }
 
     function renderEditorImages() {
-      const wrap = document.getElementById('ed-images-preview');
-      wrap.innerHTML = editingImages.map((src, idx) => `
+      document.getElementById('ed-images-preview').innerHTML = editingImages.map((src, idx) => `
         <div class="relative rounded-xl overflow-hidden border border-line">
           <img src="${src}" class="w-full h-32 object-cover">
-          <button onclick="removeEditorImage(${idx})" class="absolute top-1.5 right-1.5 bg-ink/70 text-[#FCF9F6] rounded-full p-1 text-xs">
+          <button type="button" onclick="removeEditorImage(${idx})" class="absolute top-1.5 right-1.5 bg-ink/70 text-surface rounded-full p-1">
             <i data-lucide="x" class="w-3 h-3"></i>
           </button>
         </div>
@@ -1030,106 +1310,101 @@
       lucide.createIcons();
     }
 
-    function removeEditorImage(idx) {
-      editingImages.splice(idx, 1);
-      renderEditorImages();
-    }
-
-    function openLinkPicker() {
-      const list = document.getElementById('link-picker-list');
-      const candidates = (state.notes || []).filter(n => n.id !== editingNoteId && n.title);
-      if (candidates.length === 0) {
-        list.innerHTML = `<div class="p-6 text-center text-xs text-inkMuted">タイトル付きのノートがまだありません。</div>`;
-      } else {
-        list.innerHTML = candidates.map(n => `
-          <button type="button" onclick="insertWikiLink('${escapeHtml(n.title).replace(/'/g, "\\'")}')" class="w-full text-left px-4 py-3 hover:bg-canvas transition-colors">
-            <div class="text-sm text-ink font-medium">${escapeHtml(n.title)}</div>
-            <div class="text-[11px] text-inkMuted">${labelOfType(n.type)} · ${n.date || ''}</div>
-          </button>
-        `).join('');
-      }
-      document.getElementById('link-picker-modal').classList.remove('hidden');
-    }
-
-    function closeLinkPicker() {
-      document.getElementById('link-picker-modal').classList.add('hidden');
-    }
-
-    function insertWikiLink(title) {
-      const ta = document.getElementById('ed-body');
-      const insert = `[[${title}]]`;
-      const start = ta.selectionStart || ta.value.length;
-      const end = ta.selectionEnd || ta.value.length;
-      ta.value = ta.value.slice(0, start) + insert + ta.value.slice(end);
-      ta.focus();
-      closeLinkPicker();
-    }
+    function removeEditorImage(idx) { editingImages.splice(idx, 1); renderEditorImages(); }
 
     function saveNote() {
       const title = document.getElementById('ed-title').value.trim();
       const body = document.getElementById('ed-body').value.trim();
       const date = document.getElementById('ed-date').value || todayStr;
       const tags = document.getElementById('ed-tags').value.split(',').map(s => s.trim()).filter(Boolean);
-      const isPinned = document.getElementById('ed-is-pinned').checked;
       const isPublic = currentEditorType === 'article' && document.getElementById('ed-is-public').checked;
+      const isPinned = document.getElementById('ed-is-pinned').checked;
 
-      if (!title && !body && editingImages.length === 0) {
-        showToast('内容を入力してください');
-        return;
-      }
+      if (!title && !body && editingImages.length === 0) { showToast('内容を入力してください'); return; }
 
-      let savedId = editingNoteId;
+      let savedNote;
       if (editingNoteId) {
         const idx = state.notes.findIndex(n => n.id === editingNoteId);
         if (idx >= 0) {
-          state.notes[idx] = { ...state.notes[idx], type: currentEditorType, title, body, date, tags, images: editingImages, isPinned, isPublic };
-          if (window.saveNoteToCloud) window.saveNoteToCloud(state.notes[idx]);
+          savedNote = { ...state.notes[idx], type: currentEditorType, title, body, date, tags, images: editingImages, isPublic, isPinned };
+          state.notes[idx] = savedNote;
         }
       } else {
-        savedId = 'n_' + Date.now();
-        const newNote = {
-          id: savedId,
-          type: currentEditorType,
-          title, body, date, tags, images: editingImages, isPinned, isPublic
+        savedNote = {
+          id: 'n_' + Date.now(),
+          type: currentEditorType, title, body, date, tags, images: editingImages, isPublic, isPinned
         };
-        state.notes.unshift(newNote);
-        if (window.saveNoteToCloud) window.saveNoteToCloud(newNote);
+        state.notes.unshift(savedNote);
       }
 
-      saveData();
+      if (savedNote) saveNoteRemote(savedNote);
       closeEditor();
+      renderAllCurrent();
       showToast('保存しました');
-      if (currentView === 'home') renderHome();
-      if (currentView === 'notes') renderNotes();
-      if (savedId) openDetail(savedId);
-    }
-
-    function togglePinFromDetail(noteId) {
-      const n = state.notes.find(item => item.id === noteId);
-      if (!n) return;
-      n.isPinned = !n.isPinned;
-      if (window.saveNoteToCloud) window.saveNoteToCloud(n);
-      saveData();
-      document.getElementById('detail-pin-label').textContent = n.isPinned ? 'ピン解除' : 'ピン';
-      showToast(n.isPinned ? 'ホームにピン留めしました' : 'ピン留めを解除しました');
-      if (currentView === 'home') renderHome();
-      if (currentView === 'notes') renderNotes();
+      if (savedNote) openDetail(savedNote.id);
     }
 
     function deleteEditingNote() {
       if (!editingNoteId) return;
-      const targetId = editingNoteId;
-      state.notes = state.notes.filter(n => n.id !== targetId);
-      if (window.deleteNoteFromCloud) window.deleteNoteFromCloud(targetId);
-      saveData();
+      const id = editingNoteId;
+      state.notes = state.notes.filter(n => n.id !== id);
+      deleteNoteRemote(id);
       closeEditor();
       showToast('削除しました');
-      if (currentView === 'home') renderHome();
-      if (currentView === 'notes') renderNotes();
+      renderAllCurrent();
+    }
+
+    function openDetail(noteId) {
+      const n = state.notes.find(item => item.id === noteId);
+      if (!n) return;
+      document.getElementById('detail-meta').textContent = `${labelOfType(n.type)} · ${n.date}${n.isPublic ? ' · 閲覧共有中' : ''}`;
+      document.getElementById('detail-title').textContent = n.title || '';
+      document.getElementById('detail-body').innerHTML = formatBodyWithLinks(n.body || '');
+      document.getElementById('detail-images').innerHTML = (n.images || []).map(src => `<img src="${src}" class="w-full rounded-xl border border-line object-cover">`).join('');
+      document.getElementById('detail-tags').innerHTML = (n.tags || []).map(t => `<span class="text-xs text-inkSub bg-surfaceSub px-2.5 py-0.5 rounded-full">#${escapeHtml(t)}</span>`).join('');
+
+      document.getElementById('detail-pin-label').textContent = n.isPinned ? 'ピン解除' : 'ピン留め';
+      document.getElementById('detail-pin-btn').onclick = () => {
+        n.isPinned = !n.isPinned;
+        saveNoteRemote(n);
+        document.getElementById('detail-pin-label').textContent = n.isPinned ? 'ピン解除' : 'ピン留め';
+        renderAllCurrent();
+        showToast(n.isPinned ? 'ピン留めしました' : 'ピン留めを解除しました');
+      };
+      document.getElementById('detail-edit-btn').onclick = () => { closeDetail(); openEditor(n.id); };
+
+      // バックリンク
+      const backlinksWrap = document.getElementById('detail-backlinks-wrap');
+      const backlinksEl = document.getElementById('detail-backlinks');
+      const backlinks = n.title ? state.notes.filter(other => other.id !== n.id && (other.body || '').includes(`[[${n.title}]]`)) : [];
+      if (backlinks.length) {
+        backlinksWrap.classList.remove('hidden');
+        backlinksEl.innerHTML = backlinks.map(b => `<button onclick="openDetail('${b.id}')" class="wiki-link text-xs">${escapeHtml(b.title || b.date)}</button>`).join('');
+      } else {
+        backlinksWrap.classList.add('hidden');
+      }
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetail() {
+      document.getElementById('detail-modal').classList.add('hidden');
     }
 
     function formatBodyWithLinks(text) {
-      const escaped = escapeHtml(text || '');
+      let escaped = escapeHtml(text || '');
+      escaped = escaped.split('\n').map(line => {
+        if (/^###\s+(.+)$/.test(line)) return line.replace(/^###\s+(.+)$/, '<h3>$1</h3>');
+        if (/^##\s+(.+)$/.test(line)) return line.replace(/^##\s+(.+)$/, '<h2>$1</h2>');
+        if (/^#\s+(.+)$/.test(line)) return line.replace(/^#\s+(.+)$/, '<h2>$1</h2>');
+        if (/^&gt;\s?(.*)$/.test(line)) return line.replace(/^&gt;\s?(.*)$/, '<blockquote>$1</blockquote>');
+        if (/^-\s+\[x\]\s+(.*)$/i.test(line)) return line.replace(/^-\s+\[x\]\s+(.*)$/i, '<div>☑ <span class="line-through text-inkMuted">$1</span></div>');
+        if (/^-\s+\[\s?\]\s+(.*)$/.test(line)) return line.replace(/^-\s+\[\s?\]\s+(.*)$/, '<div>☐ $1</div>');
+        if (/^-\s+(.+)$/.test(line)) return line.replace(/^-\s+(.+)$/, '<div>• $1</div>');
+        return line;
+      }).join('\n');
+      escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       return escaped.replace(/\[\[([^\]]+)\]\]/g, (match, title) => {
         const target = (state.notes || []).find(n => n.title === title);
         if (target) {
@@ -1139,45 +1414,12 @@
       });
     }
 
-    function openDetail(noteId) {
-      const n = (state.notes || []).find(item => item.id === noteId);
-      if (!n) return;
-      document.getElementById('detail-meta').textContent = `${labelOfType(n.type)} · ${n.date || ''}${n.isPublic ? ' · 閲覧共有中' : ''}`;
-      document.getElementById('detail-title').textContent = n.title || '';
-      document.getElementById('detail-body').innerHTML = formatBodyWithLinks(n.body || '');
-      document.getElementById('detail-images').innerHTML = (n.images || []).map(src => `<img src="${src}" class="w-full rounded-xl border border-line object-cover">`).join('');
-      document.getElementById('detail-tags').innerHTML = (n.tags || []).map(t => `<span class="text-xs text-inkSub bg-surfaceSub px-2.5 py-0.5 rounded-full">#${escapeHtml(t)}</span>`).join('');
-      document.getElementById('detail-pin-label').textContent = n.isPinned ? 'ピン解除' : 'ピン';
-      document.getElementById('detail-pin-btn').onclick = () => togglePinFromDetail(n.id);
-
-      const backlinksWrap = document.getElementById('detail-backlinks');
-      const backlinksList = document.getElementById('detail-backlinks-list');
-      if (n.title) {
-        const token = `[[${n.title}]]`;
-        const refs = (state.notes || []).filter(item => item.id !== n.id && (item.body || '').includes(token));
-        if (refs.length > 0) {
-          backlinksList.innerHTML = refs.map(r => `<button onclick="openDetail('${r.id}')" class="text-xs wiki-link">${escapeHtml(r.title || r.date)}</button>`).join('');
-          backlinksWrap.classList.remove('hidden');
-        } else {
-          backlinksWrap.classList.add('hidden');
-        }
-      } else {
-        backlinksWrap.classList.add('hidden');
-      }
-
-      document.getElementById('detail-edit-btn').onclick = () => { closeDetail(); openEditor(n.id); };
-      document.getElementById('detail-modal').classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function closeDetail() {
-      document.getElementById('detail-modal').classList.add('hidden');
-    }
-
+    // =========================================================================
+    // 5. 設定・管理
+    // =========================================================================
     function renderSettings() {
-      document.getElementById('philosophy-input').value = state.philosophy;
-      const list = document.getElementById('settings-habits-list');
-      list.innerHTML = (state.habits || []).map(h => `
+      document.getElementById('philosophy-input').value = state.philosophy || '';
+      document.getElementById('settings-habits-list').innerHTML = (state.habits || []).map(h => `
         <div class="flex items-center justify-between bg-canvas px-3.5 py-2.5 rounded-xl border border-line">
           <span class="text-sm text-ink">${escapeHtml(h.title)}</span>
           <button onclick="deleteHabit('${h.id}')" class="text-xs text-inkMuted hover:text-red-600">削除</button>
@@ -1187,7 +1429,7 @@
 
     function savePhilosophy() {
       state.philosophy = document.getElementById('philosophy-input').value.trim();
-      saveData();
+      saveMeta();
       showToast('指針を更新しました');
     }
 
@@ -1195,22 +1437,16 @@
       const input = document.getElementById('new-habit-title');
       const title = input.value.trim();
       if (!title) return;
-      state.habits.push({
-        id: 'h_' + Date.now(),
-        title,
-        startDate: todayStr,
-        targetDays: 30,
-        completedDates: []
-      });
+      state.habits.push({ id: 'h_' + Date.now(), title, startDate: todayStr, targetDays: 30, completedDates: [] });
       input.value = '';
-      saveData();
+      saveMeta();
       renderSettings();
       showToast('新しい30日習慣を追加しました');
     }
 
     function deleteHabit(id) {
       state.habits = state.habits.filter(h => h.id !== id);
-      saveData();
+      saveMeta();
       renderSettings();
     }
 
@@ -1232,140 +1468,10 @@
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
-  </script>
 
-  <!-- Firebase SDK (Googleログイン & Firestore サブコレクション構成 + オフライン永続化同期) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, deleteDoc, collection, onSnapshot, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCoihO41ZDb6pjqAeZO4ZtcW2H_TfWf_Hk",
-      authDomain: "folio-memo-app.firebaseapp.com",
-      projectId: "folio-memo-app",
-      storageBucket: "folio-memo-app.firebasestorage.app",
-      messagingSenderId: "90276635162",
-      appId: "1:90276635162:web:09275f4ad7b7e4ce35e7a3"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-    });
-
-    let currentUser = null;
-    let unsubscribeUser = null;
-    let unsubscribeNotes = null;
-
-    window.saveMetaToCloud = async (philosophy, habits, todos) => {
-      if (!currentUser) return;
-      try {
-        await setDoc(doc(db, 'users', currentUser.uid), { philosophy, habits, todos }, { merge: true });
-      } catch (e) {
-        console.error('Firestore meta save error:', e);
-      }
-    };
-
-    window.saveNoteToCloud = async (note) => {
-      if (!currentUser || !note || !note.id) return;
-      try {
-        await setDoc(doc(db, 'users', currentUser.uid, 'notes', note.id), note, { merge: true });
-      } catch (e) {
-        console.error('Firestore note save error:', e);
-      }
-    };
-
-    window.deleteNoteFromCloud = async (noteId) => {
-      if (!currentUser || !noteId) return;
-      try {
-        await deleteDoc(doc(db, 'users', currentUser.uid, 'notes', noteId));
-      } catch (e) {
-        console.error('Firestore note delete error:', e);
-      }
-    };
-
-    async function migrateLegacyNotesIfNeeded(uid, legacyNotes) {
-      if (!Array.isArray(legacyNotes) || legacyNotes.length === 0) return;
-      try {
-        const batch = writeBatch(db);
-        legacyNotes.forEach((n) => {
-          const noteId = n.id || ('n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
-          batch.set(doc(db, 'users', uid, 'notes', noteId), { ...n, id: noteId }, { merge: true });
-        });
-        batch.update(doc(db, 'users', uid), { notes: deleteField() });
-        await batch.commit();
-      } catch (e) {
-        console.error('Migration error:', e);
-      }
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
-
-    function refreshCurrentView() {
-      if (currentView === 'home') renderHome();
-      if (currentView === 'notes') renderNotes();
-      if (currentView === 'todos') renderTodos();
-      if (currentView === 'settings') renderSettings();
-    }
-
-    window.toggleAuth = async () => {
-      if (currentUser) {
-        await signOut(auth);
-        showToast('ログアウトしました');
-      } else {
-        const provider = new GoogleAuthProvider();
-        try {
-          await signInWithPopup(auth, provider);
-          showToast('ログインしました');
-        } catch (e) {
-          console.error('Auth error:', e);
-          showToast('ログインに失敗しました');
-        }
-      }
-    };
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      const label = document.getElementById('auth-label');
-      if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
-      if (unsubscribeNotes) { unsubscribeNotes(); unsubscribeNotes = null; }
-
-      if (user) {
-        if (label) label.textContent = user.displayName ? user.displayName.split(' ')[0] : '同期中';
-        const userRef = doc(db, 'users', user.uid);
-        const notesColRef = collection(db, 'users', user.uid, 'notes');
-
-        unsubscribeUser = onSnapshot(userRef, (snap) => {
-          if (snap.exists()) {
-            const d = snap.data();
-            if (typeof d.philosophy === 'string') state.philosophy = d.philosophy;
-            if (Array.isArray(d.habits)) state.habits = d.habits;
-            if (Array.isArray(d.todos)) state.todos = d.todos;
-            if (Array.isArray(d.notes) && d.notes.length > 0) {
-              migrateLegacyNotesIfNeeded(user.uid, d.notes);
-            }
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-            refreshCurrentView();
-          } else {
-            window.saveMetaToCloud(state.philosophy, state.habits, state.todos);
-            (state.notes || []).forEach(n => window.saveNoteToCloud(n));
-          }
-        }, (err) => console.error('User snapshot error:', err));
-
-        unsubscribeNotes = onSnapshot(notesColRef, (querySnap) => {
-          const cloudNotes = [];
-          querySnap.forEach((docSnap) => {
-            cloudNotes.push({ ...docSnap.data(), id: docSnap.id });
-          });
-          cloudNotes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-          state.notes = cloudNotes;
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-          refreshCurrentView();
-        }, (err) => console.error('Notes snapshot error:', err));
-      } else {
-        if (label) label.textContent = 'ログイン';
-      }
-    });
   </script>
 </body>
 </html>
