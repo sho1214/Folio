@@ -1,0 +1,63 @@
+{
+"name": "Folio — Notes & Life Record",
+"short_name": "Folio",
+"description": "日常の記録、読書メモ（リーフ）、旅の記事、30日の習慣を静かに蓄えるプライベートノート",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "any",
+"background_color": "#F4EFEA",
+"theme_color": "#F4EFEA",
+"icons": [
+{
+"src": "icon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any"
+},
+{
+"src": "icon.svg",
+"sizes": "192x192 512x512",
+"type": "image/svg+xml",
+"purpose": "maskable"
+}
+],
+"share_target": {
+"action": "./index.html",
+"method": "GET",
+"enctype": "application/x-www-form-urlencoded",
+"params": {
+"title": "title",
+"text": "text",
+"url": "url"
+}
+},
+"shortcuts": [
+{
+"name": "リーフを書く",
+"short_name": "リーフ",
+"description": "読書メモやふとした気づきをすぐ書き留める",
+"url": "./index.html?action=new&type=idea",
+"icons": [
+{
+"src": "icon.svg",
+"sizes": "192x192",
+"type": "image/svg+xml"
+}
+]
+},
+{
+"name": "今日の日記を書く",
+"short_name": "日記",
+"description": "今日の日記をすぐ書き始める",
+"url": "./index.html?action=new&type=diary",
+"icons": [
+{
+"src": "icon.svg",
+"sizes": "192x192",
+"type": "image/svg+xml"
+}
+]
+}
+]
+}
