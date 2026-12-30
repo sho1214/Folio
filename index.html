@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Folio — Notes & Life Record</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F4EFEA">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            // トラベラーズノート風・薄めブラウン基調
+            canvas: '#F4EFEA',      // クラフト紙のような淡いサンドブラウン
+            surface: '#FAF7F4',     // 少し明るい紙のカード背景
+            surfaceSub: '#EAE1D7',  // サブ背景・ホバー
+            ink: '#3A322C',         // エスプレッソ（メイン文字）
+            inkSub: '#6E6257',      // ミディアムブラウン（サブ文字）
+            inkMuted: '#998C80',    // 薄いブラウン（補助・ラベル）
+            line: '#DFD5C9',        // 控えめな境界線
+            accent: '#5A4A3E',      // 落ち着いたレザーブラウン
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F4EFEA;
+      color: #3A322C;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D4C8BA;
+      border-radius: 3px;
+    }
+    .glass-nav {
+      background: rgba(244, 239, 234, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .habit-dot {
+      transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .habit-dot:active {
+      transform: scale(0.85);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-surfaceSub selection:text-ink pb-24 md:pb-8">
+
+  <!-- トップヘッダー -->
+  <header class="sticky top-0 z-30 glass-nav border-b border-line px-4 md:px-8 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('home')">
+      <img src="icon.svg" alt="Folio" class="w-7 h-7 rounded-lg shadow-sm border border-line/60">
+      <span class="font-medium tracking-wide text-sm md:text-base text-ink">Folio</span>
+    </div>
+
+    <!-- PC・iPad向けナビゲーション -->
+    <nav class="hidden md:flex items-center gap-1 bg-surfaceSub/80 p-1 rounded-xl border border-line/60">
+      <button onclick="switchView('home')" id="nav-pc-home" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">ホーム</button>
+      <button onclick="switchView('notes')" id="nav-pc-notes" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">記録一覧</button>
+      <button onclick="switchView('settings')" id="nav-pc-settings" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">指針・管理</button>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openEditor()" class="flex items-center gap-1.5 bg-ink hover:bg-accent text-surface text-xs font-medium px-3.5 py-2 rounded-full transition-colors shadow-sm">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        <span>書く</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 pt-6 md:pt-8">
+
+    <!-- ==================== 1. ホーム（ダッシュボード） ==================== -->
+    <section id="view-home" class="space-y-8">
+      <!-- 日付 & 挨拶 -->
+      <div class="flex items-end justify-between border-b border-line pb-4">
+        <div>
+          <p id="today-date-label" class="text-xs text-inkMuted tracking-wider uppercase mb-1"></p>
+          <h1 class="text-xl md:text-2xl font-normal tracking-tight text-ink">今日のFolio</h1>
+        </div>
+        <button onclick="refreshSerendipity()" class="text-xs text-inkSub hover:text-ink flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-surfaceSub transition-colors">
+          <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+          <span>めくる</span>
+        </button>
+      </div>
+
+      <!-- 生き方の指針（眺めるだけ） -->
+      <div class="bg-surface border border-line rounded-2xl p-6 md:p-8 shadow-[0_2px_10px_rgba(58,50,44,0.03)]">
+        <div class="flex items-center gap-2 text-[11px] font-medium text-inkMuted tracking-widest uppercase mb-4">
+          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+          <span>生き方の指針</span>
+        </div>
+        <p id="philosophy-display" class="text-base md:text-lg leading-relaxed text-ink font-light whitespace-pre-wrap"></p>
+      </div>
+
+      <!-- 30日ハビットトラッカー -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
+            <i data-lucide="circle-dot" class="w-3.5 h-3.5"></i>
+            <span>30日の習慣トラッカー</span>
+          </h2>
+          <button onclick="switchView('settings')" class="text-xs text-inkSub hover:text-ink transition-colors">追加・管理 →</button>
+        </div>
+        <div id="habits-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- 10年日記ピックアップ & セレンディピティ -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[11px] font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
+              <i data-lucide="history" class="w-3.5 h-3.5"></i>
+              <span>過去の今日（10年日記）</span>
+            </span>
+          </div>
+          <div id="on-this-day-container" class="flex-1 flex flex-col justify-center"></div>
+        </div>
+
+        <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[11px] font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
+              <i data-lucide="leaf" class="w-3.5 h-3.5"></i>
+              <span>ふとしたリーフ（ランダム）</span>
+            </span>
+            <button onclick="refreshSerendipity()" class="text-inkMuted hover:text-ink transition-colors" title="別のリーフを表示">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="serendipity-container" class="flex-1 flex flex-col justify-center"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 記録一覧（リスト / ギャラリー / カレンダー） ==================== -->
+    <section id="view-notes" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
+        <div class="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+          <button onclick="setFilterType('all')" id="filter-all" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">すべて</button>
+          <button onclick="setFilterType('diary')" id="filter-diary" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">日記</button>
+          <button onclick="setFilterType('idea')" id="filter-idea" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">リーフ</button>
+          <button onclick="setFilterType('article')" id="filter-article" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">記事</button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-surfaceSub p-1 rounded-xl self-start sm:self-auto border border-line/60">
+          <button onclick="setNotesDisplayMode('list')" id="mode-list" class="p-1.5 rounded-lg transition-all" title="リスト表示">
+            <i data-lucide="list" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setNotesDisplayMode('gallery')" id="mode-gallery" class="p-1.5 rounded-lg transition-all" title="カード（ギャラリー）表示">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          </button>
+          <button onclick="setNotesDisplayMode('calendar')" id="mode-calendar" class="p-1.5 rounded-lg transition-all" title="カレンダー表示">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="search-input" oninput="renderNotes()" placeholder="キーワードやタグで探す..." class="w-full bg-surface border border-line rounded-xl pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-inkSub transition-colors">
+      </div>
+
+      <div id="notes-container"></div>
+    </section>
+
+    <!-- ==================== 3. 指針・管理（設定） ==================== -->
+    <section id="view-settings" class="hidden space-y-8">
+      <div class="border-b border-line pb-4">
+        <h1 class="text-xl font-normal tracking-tight text-ink">指針・管理</h1>
+        <p class="text-xs text-inkMuted mt-1">生き方の指針の編集や、30日習慣の管理、データの書き出しができます。</p>
+      </div>
+
+      <div class="bg-surface border border-line rounded-2xl p-6 space-y-4">
+        <h2 class="text-sm font-medium text-ink">生き方の指針（ホーム画面に表示）</h2>
+        <textarea id="philosophy-input" rows="4" class="w-full bg-canvas border border-line rounded-xl p-3.5 text-sm text-ink leading-relaxed focus:outline-none focus:border-inkSub"></textarea>
+        <div class="flex justify-end">
+          <button onclick="savePhilosophy()" class="bg-ink text-surface text-xs font-medium px-4 py-2 rounded-xl hover:bg-accent transition-colors">保存する</button>
+        </div>
+      </div>
+
+      <div class="bg-surface border border-line rounded-2xl p-6 space-y-4">
+        <h2 class="text-sm font-medium text-ink">新しい30日習慣を追加</h2>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="new-habit-title" placeholder="例：朝10分だけ読書する" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-inkSub">
+          <button onclick="addHabit()" class="bg-ink text-surface text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
+        </div>
+        <div id="settings-habits-list" class="pt-2 space-y-2"></div>
+      </div>
+
+      <div class="bg-surface border border-line rounded-2xl p-6 space-y-3">
+        <h2 class="text-sm font-medium text-ink flex items-center gap-2">
+          <i data-lucide="share-2" class="w-4 h-4 text-inkSub"></i>
+          <span>共有機能（Web Share / iPadショートカット）</span>
+        </h2>
+        <p class="text-xs text-inkSub leading-relaxed">
+          Androidの共有メニューや、iPadショートカットの末尾に <code class="bg-surfaceSub px-1.5 py-0.5 rounded text-ink">?title=...&url=...&text=...</code> を付けて開くことで、一発でリーフとしてブックマーク追加できます。
+        </p>
+        <button onclick="simulateShare()" class="text-xs text-ink border border-line bg-canvas hover:bg-surfaceSub px-3.5 py-2 rounded-xl transition-colors">
+          共有受信をテストする
+        </button>
+      </div>
+
+      <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-medium text-ink">データのバックアップ</h2>
+          <p class="text-xs text-inkMuted mt-0.5">すべての記録・習慣をJSON形式でダウンロードします。</p>
+        </div>
+        <button onclick="exportData()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors shrink-0">
+          JSON書き出し
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- モバイル下部ナビゲーション -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-nav border-t border-line px-6 h-16 flex items-center justify-around">
+    <button onclick="switchView('home')" id="nav-mb-home" class="flex flex-col items-center gap-1 text-inkMuted">
+      <i data-lucide="compass" class="w-5 h-5"></i>
+      <span class="text-[10px]">ホーム</span>
+    </button>
+    <button onclick="switchView('notes')" id="nav-mb-notes" class="flex flex-col items-center gap-1 text-inkMuted">
+      <i data-lucide="book-open" class="w-5 h-5"></i>
+      <span class="text-[10px]">記録</span>
+    </button>
+    <button onclick="switchView('settings')" id="nav-mb-settings" class="flex flex-col items-center gap-1 text-inkMuted">
+      <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+      <span class="text-[10px]">管理</span>
+    </button>
+  </nav>
+
+  <!-- ==================== エディタモーダル ==================== -->
+  <div id="editor-modal" class="fixed inset-0 z-50 hidden bg-ink/25 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4">
+    <div class="bg-surface w-full md:max-w-2xl h-[92vh] md:h-auto md:max-h-[88vh] rounded-t-3xl md:rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between bg-canvas/70">
+        <button onclick="closeEditor()" class="text-xs text-inkSub hover:text-ink px-2 py-1">閉じる</button>
+        <div class="flex items-center gap-1 bg-surfaceSub p-0.5 rounded-lg">
+          <button onclick="setEditorType('diary')" id="ed-type-diary" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">日記</button>
+          <button onclick="setEditorType('idea')" id="ed-type-idea" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">リーフ</button>
+          <button onclick="setEditorType('article')" id="ed-type-article" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">記事</button>
+        </div>
+        <button onclick="saveNote()" class="bg-ink text-surface text-xs font-medium px-4 py-1.5 rounded-full hover:bg-accent transition-colors">保存</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 md:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <input type="date" id="ed-date" class="text-xs text-inkSub bg-transparent border border-line rounded-lg px-2.5 py-1 focus:outline-none">
+          <label id="ed-public-toggle-wrap" class="hidden flex items-center gap-2 cursor-pointer text-xs text-inkSub">
+            <input type="checkbox" id="ed-is-public" class="rounded accent-ink">
+            <span>閲覧専用で共有する</span>
+          </label>
+        </div>
+
+        <input type="text" id="ed-title" placeholder="タイトル（リーフは空欄でもOK）" class="w-full text-lg md:text-xl font-medium text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent">
+        <textarea id="ed-body" rows="10" placeholder="ここに今日の出来事や、心が動いたこと、URLなどを自由に書き留める... [[ノート名]] で他ノートへリンクできます" class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent resize-none"></textarea>
+        <div id="ed-images-preview" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-line bg-canvas/70 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 overflow-x-auto">
+          <label class="cursor-pointer flex items-center gap-1.5 text-xs text-inkSub hover:text-ink transition-colors shrink-0">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">写真 (最大2枚)</span>
+            <input type="file" id="ed-image-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+          </label>
+          <button type="button" onclick="openLinkPicker()" class="flex items-center gap-1 text-xs text-inkSub hover:text-ink transition-colors shrink-0" title="他のノートへのリンクを挿入">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span>リンク</span>
+          </button>
+          <input type="text" id="ed-tags" placeholder="タグ (カンマ区切り)" class="text-xs bg-transparent border-l border-line pl-3 text-ink focus:outline-none w-28 md:w-44">
+        </div>
+        <button id="ed-delete-btn" onclick="deleteEditingNote()" class="hidden text-xs text-inkMuted hover:text-red-600 transition-colors shrink-0">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ノートリンク挿入ピッカー -->
+  <div id="link-picker-modal" class="fixed inset-0 z-[60] hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface w-full max-w-md max-h-[70vh] rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+        <span class="text-xs font-medium text-ink">リンクするノートを選択</span>
+        <button onclick="closeLinkPicker()" class="p-1 text-inkMuted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-3 border-b border-line/60">
+        <input type="text" id="link-picker-search" oninput="renderLinkPickerList()" placeholder="タイトルで絞り込む..." class="w-full bg-canvas border border-line rounded-lg px-3 py-2 text-xs text-ink focus:outline-none">
+      </div>
+      <div id="link-picker-list" class="flex-1 overflow-y-auto divide-y divide-line"></div>
+    </div>
+  </div>
+
+  <!-- 閲覧モーダル（記事・メモ詳細） -->
+  <div id="detail-modal" class="fixed inset-0 z-40 hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface w-full max-w-2xl max-h-[85vh] rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-3 border-b border-line flex items-center justify-between">
+        <span id="detail-meta" class="text-xs text-inkMuted"></span>
+        <div class="flex items-center gap-2">
+          <button id="detail-edit-btn" class="text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub">編集</button>
+          <button onclick="closeDetail()" class="p-1 text-inkMuted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-5">
+        <h2 id="detail-title" class="text-xl md:text-2xl font-medium text-ink leading-snug"></h2>
+        <div id="detail-images" class="space-y-3"></div>
+        <div id="detail-body" class="text-sm md:text-base leading-relaxed text-ink whitespace-pre-wrap"></div>
+        <div id="detail-tags" class="flex flex-wrap gap-1.5 pt-2"></div>
+        <div id="detail-backlinks" class="hidden pt-4 mt-4 border-t border-line space-y-2">
+          <p class="text-[11px] font-medium text-inkMuted tracking-wider uppercase flex items-center gap-1">
+            <i data-lucide="corner-up-left" class="w-3 h-3"></i>
+            <span>このノートへのリンク</span>
+          </p>
+          <div id="detail-backlinks-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-ink text-surface text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>
+    // =========================================================================
+    // 初期データ & 状態管理 (LocalStorage永続化)
+    // =========================================================================
+    const STORAGE_KEY = 'folio_data_v1';
+    const todayStr = new Date().toISOString().split('T')[0];
+    const currentYear = new Date().getFullYear();
+    const lastYearToday = `${currentYear - 1}-${todayStr.slice(5)}`;
+
+    function getOffsetDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
+
+    function generateSampleDates(startOffset, endOffset) {
+      const arr = [];
+      for (let i = startOffset; i <= endOffset; i++) {
+        if (Math.random() > 0.25) arr.push(getOffsetDate(i));
+      }
+      return arr;
+    }
+
+    const defaultData = {
+      philosophy: "1. 自分のペースと余白を大切にする。\n2. 完璧を目指すより、小さく試して振り返る。\n3. 心が動いた瞬間は、忘れないうちに言葉にして残す。",
+      habits: [
+        { id: 'h1', title: '朝に白湯を飲んで深呼吸する', startDate: getOffsetDate(-12), targetDays: 30, completedDates: generateSampleDates(-12, -1) },
+        { id: 'h2', title: '寝る前に10分だけ本を読む', startDate: getOffsetDate(-5), targetDays: 30, completedDates: [getOffsetDate(-5), getOffsetDate(-4), getOffsetDate(-2)] }
+      ],
+      notes: [
+        {
+          id: 'n1',
+          type: 'diary',
+          title: '静かな雨の日の振り返り',
+          body: '去年の今日は少し焦っていたけれど、こうして1年経ってみるとちゃんと前に進んでいると感じる。温かいコーヒーが美味しい。\n\nあとで [[冬の仙台・定禅寺通を歩く]] も見返そう。',
+          date: lastYearToday,
+          tags: ['日常', '雨'],
+          images: [],
+          isPublic: false
+        },
+        {
+          id: 'n2',
+          type: 'idea',
+          title: '道具と余白についての読書メモ',
+          body: '「いい道具は、自分の思考のノイズを減らしてくれる」。メモアプリも機能を増やしすぎず、トラベラーズノートのような余白を大事にしたい。',
+          date: getOffsetDate(-3),
+          tags: ['読書', 'デザイン'],
+          images: [],
+          isPublic: false
+        },
+        {
+          id: 'n3',
+          type: 'article',
+          title: '冬の仙台・定禅寺通を歩く',
+          body: '夕暮れ前の少し冷たい空気の中、ケヤキ並木をゆっくり歩いた。\n\n急いで目的地に向かうのではなく、光が落ちていく様子や街の音を拾いながら歩く時間は、頭の中を整理するのにちょうどいい。\n\n帰りに寄った喫茶店の静けさも、また思い出したい景色の一つ。',
+          date: getOffsetDate(-7),
+          tags: ['散歩', '旅', '仙台'],
+          images: ['https://placehold.co/800x500/EAE1D7/6E6257?text=Sendai+Walk'],
+          isPublic: true
+        }
+      ]
+    };
+
+    let state = loadData();
+    let currentView = 'home';
+    let filterType = 'all';
+    let notesDisplayMode = 'gallery';
+    let calendarMonth = new Date();
+    let editingNoteId = null;
+    let editingImages = [];
+    let currentEditorType = 'diary';
+    let currentSerendipityId = null;
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultData));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultData));
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // =========================================================================
+    // 初期化 & Service Worker登録 & 共有パラメータ受信
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      lucide.createIcons();
+      updateTodayLabel();
+      switchView('home');
+      checkIncomingShareParams();
+    });
+
+    function checkIncomingShareParams() {
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get('action');
+      const type = params.get('type');
+      const title = params.get('title');
+      const text = params.get('text');
+      const url = params.get('url');
+
+      if (action === 'new') {
+        openEditor(null, {
+          type: ['diary', 'idea', 'article'].includes(type) ? type : 'idea',
+          title: title || '',
+          body: [text, url].filter(Boolean).join('\n\n')
+        });
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+
+      if (title || text || url) {
+        openEditor(null, {
+          type: 'idea',
+          title: title || '共有ブックマーク',
+          body: [text, url].filter(Boolean).join('\n\n'),
+          tags: ['ブックマーク']
+        });
+        showToast('共有データを受け取りました');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
+    function simulateShare() {
+      openEditor(null, {
+        type: 'idea',
+        title: '気になった記事のブックマーク',
+        body: 'あとでゆっくり読みたいエッセイ。\n\nhttps://example.com/essay',
+        tags: ['ブックマーク', 'あとで読む']
+      });
+      showToast('共有受信をシミュレートしました');
+    }
+
+    function updateTodayLabel() {
+      const d = new Date();
+      document.getElementById('today-date-label').textContent = d.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 2200);
+    }
+
+    // =========================================================================
+    // ビュー切り替え
+    // =========================================================================
+    function switchView(view) {
+      currentView = view;
+      ['home', 'notes', 'settings'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        const pcBtn = document.getElementById(`nav-pc-${v}`);
+        if (pcBtn) {
+          pcBtn.className = v === view
+            ? 'px-4 py-1.5 rounded-lg text-xs font-medium bg-surface text-ink shadow-sm transition-all'
+            : 'px-4 py-1.5 rounded-lg text-xs font-medium text-inkSub hover:text-ink transition-all';
+        }
+        const mbBtn = document.getElementById(`nav-mb-${v}`);
+        if (mbBtn) {
+          mbBtn.className = v === view
+            ? 'flex flex-col items-center gap-1 text-ink font-medium'
+            : 'flex flex-col items-center gap-1 text-inkMuted';
+        }
+      });
+
+      if (view === 'home') renderHome();
+      if (view === 'notes') renderNotes();
+      if (view === 'settings') renderSettings();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 1. ホーム描画
+    // =========================================================================
+    function renderHome() {
+      document.getElementById('philosophy-display').textContent = state.philosophy;
+      renderHabits();
+      renderOnThisDay();
+      if (!currentSerendipityId) refreshSerendipity();
+      else renderSerendipityCard();
+    }
+
+    function renderHabits() {
+      const container = document.getElementById('habits-container');
+      if (state.habits.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-surface border border-line rounded-2xl p-6 text-center text-xs text-inkMuted">まだ習慣がありません。「管理」から30日習慣を追加できます。</div>`;
+        return;
+      }
+
+      container.innerHTML = state.habits.map(habit => {
+        const start = new Date(habit.startDate);
+        const doneSet = new Set(habit.completedDates || []);
+        const doneToday = doneSet.has(todayStr);
+        const count = doneSet.size;
+
+        let dotsHtml = '';
+        for (let i = 0; i < habit.targetDays; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          const dStr = d.toISOString().split('T')[0];
+          const isDone = doneSet.has(dStr);
+          const isToday = dStr === todayStr;
+
+          let dotClass = 'bg-surfaceSub';
+          if (isDone) dotClass = 'bg-ink';
+          else if (isToday) dotClass = 'bg-surfaceSub ring-1 ring-ink/40';
+
+          dotsHtml += `<button onclick="toggleHabitDate('${habit.id}', '${dStr}')" title="${dStr}" class="habit-dot w-full aspect-square rounded-[4px] ${dotClass}"></button>`;
+        }
+
+        return `
+          <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-medium text-ink">${escapeHtml(habit.title)}</h3>
+                <p class="text-[11px] text-inkMuted mt-0.5">${count} / ${habit.targetDays} 日達成</p>
+              </div>
+              <button onclick="toggleHabitDate('${habit.id}', '${todayStr}')" class="px-3 py-1 rounded-full text-xs font-medium transition-all ${doneToday ? 'bg-ink text-surface' : 'bg-canvas border border-line text-inkSub hover:text-ink'}">
+                ${doneToday ? '今日 ✓' : '今日チェック'}
+              </button>
+            </div>
+            <div class="grid grid-cols-10 gap-1.5">${dotsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleHabitDate(habitId, dateStr) {
+      const habit = state.habits.find(h => h.id === habitId);
+      if (!habit) return;
+      const idx = habit.completedDates.indexOf(dateStr);
+      if (idx >= 0) habit.completedDates.splice(idx, 1);
+      else habit.completedDates.push(dateStr);
+      saveData();
+      renderHabits();
+    }
+
+    function renderOnThisDay() {
+      const container = document.getElementById('on-this-day-container');
+      const md = todayStr.slice(5);
+      const pastNotes = state.notes.filter(n => n.date.slice(5) === md && n.date !== todayStr);
+
+      if (pastNotes.length === 0) {
+        container.innerHTML = `<p class="text-xs text-inkMuted leading-relaxed">過去の同じ日付（${md.replace('-', '/')}）の記録はまだありません。今日の日記を書くと、来年ここに静かに浮かび上がります。</p>`;
+        return;
+      }
+
+      const n = pastNotes[0];
+      container.innerHTML = `
+        <div onclick="openDetail('${n.id}')" class="cursor-pointer group space-y-2">
+          <span class="inline-block text-[11px] text-inkSub bg-canvas px-2 py-0.5 rounded">${n.date}</span>
+          <h4 class="text-sm font-medium text-ink group-hover:underline">${escapeHtml(n.title || '無題の日記')}</h4>
+          <p class="text-xs text-inkSub line-clamp-3 leading-relaxed">${escapeHtml(n.body)}</p>
+        </div>
+      `;
+    }
+
+    function refreshSerendipity() {
+      const leaves = state.notes.filter(n => n.type === 'idea' || n.type === 'article');
+      if (leaves.length === 0) {
+        currentSerendipityId = null;
+      } else {
+        const picked = leaves[Math.floor(Math.random() * leaves.length)];
+        currentSerendipityId = picked.id;
+      }
+      renderSerendipityCard();
+    }
+
+    function renderSerendipityCard() {
+      const container = document.getElementById('serendipity-container');
+      const n = state.notes.find(item => item.id === currentSerendipityId);
+      if (!n) {
+        container.innerHTML = `<p class="text-xs text-inkMuted">まだリーフがありません。</p>`;
+        return;
+      }
+      container.innerHTML = `
+        <div onclick="openDetail('${n.id}')" class="cursor-pointer group space-y-2">
+          <span class="inline-block text-[11px] text-inkSub bg-canvas px-2 py-0.5 rounded">${labelOfType(n.type)} · ${n.date}</span>
+          ${n.title ? `<h4 class="text-sm font-medium text-ink group-hover:underline">${escapeHtml(n.title)}</h4>` : ''}
+          <p class="text-xs text-inkSub line-clamp-3 leading-relaxed">${escapeHtml(n.body)}</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. 記録一覧（リスト / ギャラリー / カレンダー）
+    // =========================================================================
+    function setFilterType(type) {
+      filterType = type;
+      renderNotes();
+    }
+
+    function setNotesDisplayMode(mode) {
+      notesDisplayMode = mode;
+      renderNotes();
+    }
+
+    function renderNotes() {
+      ['all', 'diary', 'idea', 'article'].forEach(t => {
+        const btn = document.getElementById(`filter-${t}`);
+        btn.className = t === filterType
+          ? 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-ink text-surface transition-colors'
+          : 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap text-inkSub hover:bg-surfaceSub transition-colors';
+      });
+      ['list', 'gallery', 'calendar'].forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        btn.className = m === notesDisplayMode
+          ? 'p-1.5 rounded-lg bg-surface text-ink shadow-sm transition-all'
+          : 'p-1.5 rounded-lg text-inkMuted hover:text-ink transition-all';
+      });
+
+      const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+      const filtered = state.notes
+        .filter(n => filterType === 'all' || n.type === filterType)
+        .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q) || (n.tags || []).some(tg => tg.toLowerCase().includes(q)))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const container = document.getElementById('notes-container');
+
+      if (notesDisplayMode === 'calendar') {
+        renderCalendarView(container, filtered);
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="py-16 text-center text-xs text-inkMuted">該当する記録がありません。</div>`;
+        return;
+      }
+
+      if (notesDisplayMode === 'list') {
+        container.innerHTML = `
+          <div class="bg-surface border border-line rounded-2xl divide-y divide-line overflow-hidden">
+            ${filtered.map(n => `
+              <div onclick="openDetail('${n.id}')" class="p-4 hover:bg-canvas/70 cursor-pointer flex items-center justify-between gap-4 transition-colors">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-[11px] text-inkMuted font-mono">${n.date}</span>
+                    <span class="text-[10px] text-inkSub bg-surfaceSub px-1.5 py-0.5 rounded">${labelOfType(n.type)}</span>
+                  </div>
+                  <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || n.body.slice(0, 32))}</h3>
+                </div>
+                ${n.images && n.images.length ? `<img src="${n.images[0]}" class="w-12 h-12 rounded-lg object-cover border border-line shrink-0">` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${filtered.map(n => `
+              <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl overflow-hidden cursor-pointer hover:border-inkSub/50 transition-all flex flex-col">
+                ${n.images && n.images.length
+                  ? `<img src="${n.images[0]}" class="w-full h-36 object-cover border-b border-line">`
+                  : `<div class="w-full h-20 bg-canvas/80 border-b border-line flex items-center px-4 text-[11px] text-inkMuted">${labelOfType(n.type)}</div>`
+                }
+                <div class="p-4 flex-1 flex flex-col justify-between space-y-2">
+                  <div>
+                    <h3 class="text-sm font-medium text-ink line-clamp-2 mb-1">${escapeHtml(n.title || n.body.slice(0, 28))}</h3>
+                    <p class="text-xs text-inkSub line-clamp-2 leading-relaxed">${escapeHtml(n.body)}</p>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 text-[10px] text-inkMuted">
+                    <span>${n.date}</span>
+                    ${n.isPublic ? `<span class="flex items-center gap-0.5"><i data-lucide="globe" class="w-3 h-3"></i>共有中</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        lucide.createIcons();
+      }
+    }
+
+    function renderCalendarView(container, notes) {
+      const year = calendarMonth.getFullYear();
+      const month = calendarMonth.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const byDate = {};
+      notes.forEach(n => {
+        if (!byDate[n.date]) byDate[n.date] = [];
+        byDate[n.date].push(n);
+      });
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) {
+        cells += `<div class="h-16 md:h-20 border-b border-r border-line/60 bg-canvas/40"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayNotes = byDate[dStr] || [];
+        const isToday = dStr === todayStr;
+
+        cells += `
+          <div class="h-16 md:h-20 border-b border-r border-line/60 p-1.5 flex flex-col justify-between bg-surface ${isToday ? 'ring-1 ring-inset ring-ink/30' : ''}">
+            <span class="text-[11px] ${isToday ? 'font-semibold text-ink' : 'text-inkMuted'}">${d}</span>
+            <div class="flex flex-wrap gap-1">
+              ${dayNotes.map(n => `<button onclick="openDetail('${n.id}')" title="${escapeHtml(n.title || labelOfType(n.type))}" class="w-2.5 h-2.5 rounded-full bg-ink/80 hover:scale-125 transition-transform"></button>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="bg-surface border border-line rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+            <button onclick="shiftMonth(-1)" class="p-1 text-inkSub hover:text-ink"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+            <span class="text-sm font-medium text-ink">${year}年 ${month + 1}月</span>
+            <button onclick="shiftMonth(1)" class="p-1 text-inkSub hover:text-ink"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[10px] text-inkMuted py-2 border-b border-line bg-canvas/50">
+            <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+          </div>
+          <div class="grid grid-cols-7">${cells}</div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function shiftMonth(delta) {
+      calendarMonth.setMonth(calendarMonth.getMonth() + delta);
+      renderNotes();
+    }
+
+    // =========================================================================
+    // 3. エディタ・ノート間リンク・詳細モーダル
+    // =========================================================================
+    function openEditor(noteId = null, prefill = null) {
+      editingNoteId = noteId;
+      editingImages = [];
+      const modal = document.getElementById('editor-modal');
+      const deleteBtn = document.getElementById('ed-delete-btn');
+
+      if (noteId) {
+        const n = state.notes.find(item => item.id === noteId);
+        if (!n) return;
+        setEditorType(n.type);
+        document.getElementById('ed-date').value = n.date;
+        document.getElementById('ed-title').value = n.title || '';
+        document.getElementById('ed-body').value = n.body || '';
+        document.getElementById('ed-tags').value = (n.tags || []).join(', ');
+        document.getElementById('ed-is-public').checked = !!n.isPublic;
+        editingImages = [...(n.images || [])];
+        deleteBtn.classList.remove('hidden');
+      } else {
+        setEditorType(prefill?.type || 'diary');
+        document.getElementById('ed-date').value = todayStr;
+        document.getElementById('ed-title').value = prefill?.title || '';
+        document.getElementById('ed-body').value = prefill?.body || '';
+        document.getElementById('ed-tags').value = prefill?.tags ? prefill.tags.join(', ') : '';
+        document.getElementById('ed-is-public').checked = false;
+        deleteBtn.classList.add('hidden');
+      }
+
+      renderEditorImages();
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeEditor() {
+      document.getElementById('editor-modal').classList.add('hidden');
+    }
+
+    function setEditorType(type) {
+      currentEditorType = type;
+      ['diary', 'idea', 'article'].forEach(t => {
+        const btn = document.getElementById(`ed-type-${t}`);
+        btn.className = t === type
+          ? 'px-2.5 py-1 rounded-md text-xs font-medium bg-surface text-ink shadow-sm transition-all'
+          : 'px-2.5 py-1 rounded-md text-xs font-medium text-inkSub hover:text-ink transition-all';
+      });
+      document.getElementById('ed-public-toggle-wrap').classList.toggle('hidden', type !== 'article');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (editingImages.length >= 2) {
+        showToast('写真は最大2枚まで添付できます');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          editingImages.push(canvas.toDataURL('image/jpeg', 0.72));
+          renderEditorImages();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function renderEditorImages() {
+      const wrap = document.getElementById('ed-images-preview');
+      wrap.innerHTML = editingImages.map((src, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-line">
+          <img src="${src}" class="w-full h-32 object-cover">
+          <button onclick="removeEditorImage(${idx})" class="absolute top-1.5 right-1.5 bg-ink/75 text-surface rounded-full p-1 text-xs">
+            <i data-lucide="x" class="w-3 h-3"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function removeEditorImage(idx) {
+      editingImages.splice(idx, 1);
+      renderEditorImages();
+    }
+
+    function saveNote() {
+      const title = document.getElementById('ed-title').value.trim();
+      const body = document.getElementById('ed-body').value.trim();
+      const date = document.getElementById('ed-date').value || todayStr;
+      const tags = document.getElementById('ed-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+      const isPublic = currentEditorType === 'article' && document.getElementById('ed-is-public').checked;
+
+      if (!title && !body && editingImages.length === 0) {
+        showToast('内容を入力してください');
+        return;
+      }
+
+      if (editingNoteId) {
+        const idx = state.notes.findIndex(n => n.id === editingNoteId);
+        if (idx >= 0) {
+          state.notes[idx] = { ...state.notes[idx], type: currentEditorType, title, body, date, tags, images: editingImages, isPublic };
+        }
+      } else {
+        state.notes.unshift({
+          id: 'n_' + Date.now(),
+          type: currentEditorType,
+          title, body, date, tags, images: editingImages, isPublic
+        });
+      }
+
+      saveData();
+      closeEditor();
+      showToast('保存しました');
+      if (currentView === 'home') renderHome();
+      if (currentView === 'notes') renderNotes();
+    }
+
+    function deleteEditingNote() {
+      if (!editingNoteId) return;
+      state.notes = state.notes.filter(n => n.id !== editingNoteId);
+      saveData();
+      closeEditor();
+      showToast('削除しました');
+      if (currentView === 'home') renderHome();
+      if (currentView === 'notes') renderNotes();
+    }
+
+    function openDetail(noteId) {
+      const n = state.notes.find(item => item.id === noteId);
+      if (!n) return;
+      document.getElementById('detail-meta').textContent = `${labelOfType(n.type)} · ${n.date}${n.isPublic ? ' · 閲覧共有中' : ''}`;
+      document.getElementById('detail-title').textContent = n.title || '';
+      document.getElementById('detail-body').innerHTML = formatBodyWithLinks(n.body || '');
+      document.getElementById('detail-images').innerHTML = (n.images || []).map(src => `<img src="${src}" class="w-full rounded-xl border border-line object-cover">`).join('');
+      document.getElementById('detail-tags').innerHTML = (n.tags || []).map(t => `<span class="text-xs text-inkSub bg-surfaceSub px-2.5 py-0.5 rounded-full">#${escapeHtml(t)}</span>`).join('');
+
+      const backlinksWrap = document.getElementById('detail-backlinks');
+      const backlinksList = document.getElementById('detail-backlinks-list');
+      if (n.title) {
+        const needle = `[[${n.title}]]`;
+        const refs = state.notes.filter(item => item.id !== n.id && (item.body || '').includes(needle));
+        if (refs.length > 0) {
+          backlinksList.innerHTML = refs.map(r => `
+            <button onclick="openDetail('${r.id}')" class="text-xs text-inkSub hover:text-ink bg-canvas border border-line px-2.5 py-1 rounded-lg transition-colors">
+              ${escapeHtml(r.title || r.date + ' の' + labelOfType(r.type))}
+            </button>
+          `).join('');
+          backlinksWrap.classList.remove('hidden');
+        } else {
+          backlinksWrap.classList.add('hidden');
+        }
+      } else {
+        backlinksWrap.classList.add('hidden');
+      }
+
+      document.getElementById('detail-edit-btn').onclick = () => { closeDetail(); openEditor(n.id); };
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function formatBodyWithLinks(text) {
+      const escaped = escapeHtml(text);
+      return escaped.replace(/\[\[([^\]]+)\]\]/g, (match, title) => {
+        const target = state.notes.find(item => (item.title || '').trim() === title.trim());
+        if (target) {
+          return `<button onclick="openDetail('${target.id}')" class="inline-flex items-center gap-0.5 text-accent underline decoration-line hover:decoration-accent underline-offset-2 font-medium">${title}</button>`;
+        }
+        return `<span class="text-inkMuted">${match}</span>`;
+      });
+    }
+
+    function openLinkPicker() {
+      document.getElementById('link-picker-search').value = '';
+      renderLinkPickerList();
+      document.getElementById('link-picker-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeLinkPicker() {
+      document.getElementById('link-picker-modal').classList.add('hidden');
+    }
+
+    function renderLinkPickerList() {
+      const q = (document.getElementById('link-picker-search').value || '').toLowerCase().trim();
+      const list = document.getElementById('link-picker-list');
+      const candidates = state.notes
+        .filter(n => n.id !== editingNoteId && (n.title || '').trim().length > 0)
+        .filter(n => !q || n.title.toLowerCase().includes(q));
+
+      if (candidates.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-inkMuted">リンクできるタイトル付きノートがありません。</div>`;
+        return;
+      }
+
+      list.innerHTML = candidates.map(n => `
+        <button type="button" onclick="insertNoteLink('${n.id}')" class="w-full text-left px-4 py-3 hover:bg-canvas transition-colors flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-ink truncate">${escapeHtml(n.title)}</span>
+          <span class="text-[10px] text-inkMuted shrink-0">${labelOfType(n.type)} · ${n.date}</span>
+        </button>
+      `).join('');
+    }
+
+    function insertNoteLink(noteId) {
+      const n = state.notes.find(item => item.id === noteId);
+      if (!n || !n.title) return;
+      const textarea = document.getElementById('ed-body');
+      const token = `[[${n.title}]]`;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const val = textarea.value;
+      textarea.value = val.slice(0, start) + token + val.slice(end);
+      textarea.focus();
+      textarea.selectionStart = textarea.selectionEnd = start + token.length;
+      closeLinkPicker();
+    }
+
+    function closeDetail() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 4. 設定・管理
+    // =========================================================================
+    function renderSettings() {
+      document.getElementById('philosophy-input').value = state.philosophy;
+      const list = document.getElementById('settings-habits-list');
+      list.innerHTML = state.habits.map(h => `
+        <div class="flex items-center justify-between bg-canvas px-3.5 py-2.5 rounded-xl border border-line">
+          <span class="text-sm text-ink">${escapeHtml(h.title)}</span>
+          <button onclick="deleteHabit('${h.id}')" class="text-xs text-inkMuted hover:text-red-600">削除</button>
+        </div>
+      `).join('');
+    }
+
+    function savePhilosophy() {
+      state.philosophy = document.getElementById('philosophy-input').value.trim();
+      saveData();
+      showToast('指針を更新しました');
+    }
+
+    function addHabit() {
+      const input = document.getElementById('new-habit-title');
+      const title = input.value.trim();
+      if (!title) return;
+      state.habits.push({
+        id: 'h_' + Date.now(),
+        title,
+        startDate: todayStr,
+        targetDays: 30,
+        completedDates: []
+      });
+      input.value = '';
+      saveData();
+      renderSettings();
+      showToast('新しい30日習慣を追加しました');
+    }
+
+    function deleteHabit(id) {
+      state.habits = state.habits.filter(h => h.id !== id);
+      saveData();
+      renderSettings();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `folio_backup_${todayStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップを書き出しました');
+    }
+
+    function labelOfType(type) {
+      return { diary: '日記', idea: 'リーフ', article: '記事' }[type] || 'メモ';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
