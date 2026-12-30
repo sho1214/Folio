@@ -80,6 +80,7 @@
     <nav class="hidden md:flex items-center gap-1 bg-surfaceSub/80 p-1 rounded-xl border border-line/60">
       <button onclick="switchView('home')" id="nav-pc-home" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">ホーム</button>
       <button onclick="switchView('notes')" id="nav-pc-notes" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">記録一覧</button>
+      <button onclick="switchView('todos')" id="nav-pc-todos" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">タスク</button>
       <button onclick="switchView('settings')" id="nav-pc-settings" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">指針・管理</button>
     </nav>
 
@@ -157,6 +158,15 @@
           <div id="serendipity-container" class="flex-1 flex flex-col justify-center"></div>
         </div>
       </div>
+
+      <!-- ピン留めしたメモ（ホーム下部） -->
+      <div id="pinned-section" class="hidden space-y-3 pt-2">
+        <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
+          <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+          <span>ピン留めしたメモ</span>
+        </h2>
+        <div id="pinned-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
     </section>
 
     <!-- 2. 記録一覧 -->
@@ -190,7 +200,30 @@
       <div id="notes-container"></div>
     </section>
 
-    <!-- 3. 指針・管理 -->
+    <!-- 3. タスク（シンプルなToDoリスト） -->
+    <section id="view-todos" class="hidden space-y-6">
+      <div class="flex items-end justify-between border-b border-line pb-4">
+        <div>
+          <h1 class="text-xl font-normal tracking-tight text-ink">タスク</h1>
+          <p class="text-xs text-inkMuted mt-1">頭の中の小さなやることを、静かに並べておく場所。</p>
+        </div>
+        <button onclick="clearCompletedTodos()" id="clear-todos-btn" class="hidden text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub transition-colors">
+          完了済みを削除
+        </button>
+      </div>
+
+      <form onsubmit="addTodo(event)" class="flex flex-col sm:flex-row gap-2">
+        <input type="text" id="new-todo-input" placeholder="新しいタスクを追加..." class="flex-1 bg-surface border border-line rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-inkSub transition-colors">
+        <div class="flex gap-2">
+          <input type="date" id="new-todo-due" title="締め切り日（任意）" class="flex-1 sm:flex-none bg-surface border border-line rounded-xl px-3 py-2.5 text-xs text-inkSub focus:outline-none focus:border-inkSub transition-colors">
+          <button type="submit" class="bg-ink text-[#FCF9F6] text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
+        </div>
+      </form>
+
+      <div id="todos-list" class="bg-surface border border-line rounded-2xl divide-y divide-line overflow-hidden"></div>
+    </section>
+
+    <!-- 4. 指針・管理 -->
     <section id="view-settings" class="hidden space-y-8">
       <div class="border-b border-line pb-4">
         <h1 class="text-xl font-normal tracking-tight text-ink">指針・管理</h1>
@@ -217,7 +250,7 @@
       <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between">
         <div>
           <h2 class="text-sm font-medium text-ink">データのバックアップ</h2>
-          <p class="text-xs text-inkMuted mt-0.5">すべての記録・習慣をJSON形式でダウンロードします。</p>
+          <p class="text-xs text-inkMuted mt-0.5">すべての記録・習慣・タスクをJSON形式でダウンロードします。</p>
         </div>
         <button onclick="exportData()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors">
           JSON書き出し
@@ -227,7 +260,7 @@
   </main>
 
   <!-- モバイル下部ナビ -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-nav border-t border-line px-6 h-16 flex items-center justify-around">
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-nav border-t border-line px-4 h-16 flex items-center justify-around">
     <button onclick="switchView('home')" id="nav-mb-home" class="flex flex-col items-center gap-1 text-inkMuted">
       <i data-lucide="compass" class="w-5 h-5"></i>
       <span class="text-[10px]">ホーム</span>
@@ -235,6 +268,10 @@
     <button onclick="switchView('notes')" id="nav-mb-notes" class="flex flex-col items-center gap-1 text-inkMuted">
       <i data-lucide="book-open" class="w-5 h-5"></i>
       <span class="text-[10px]">記録</span>
+    </button>
+    <button onclick="switchView('todos')" id="nav-mb-todos" class="flex flex-col items-center gap-1 text-inkMuted">
+      <i data-lucide="check-square" class="w-5 h-5"></i>
+      <span class="text-[10px]">タスク</span>
     </button>
     <button onclick="switchView('settings')" id="nav-mb-settings" class="flex flex-col items-center gap-1 text-inkMuted">
       <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
@@ -258,10 +295,16 @@
       <div class="flex-1 overflow-y-auto p-5 md:p-6 space-y-4">
         <div class="flex items-center justify-between gap-4">
           <input type="date" id="ed-date" class="text-xs text-inkSub bg-transparent border border-line rounded-lg px-2.5 py-1 focus:outline-none">
-          <label id="ed-public-toggle-wrap" class="hidden flex items-center gap-2 cursor-pointer text-xs text-inkSub">
-            <input type="checkbox" id="ed-is-public" class="rounded accent-ink">
-            <span>閲覧専用で共有する</span>
-          </label>
+          <div class="flex items-center gap-4">
+            <label class="flex items-center gap-1.5 cursor-pointer text-xs text-inkSub">
+              <input type="checkbox" id="ed-is-pinned" class="rounded accent-ink">
+              <span>ピン留め</span>
+            </label>
+            <label id="ed-public-toggle-wrap" class="hidden flex items-center gap-1.5 cursor-pointer text-xs text-inkSub">
+              <input type="checkbox" id="ed-is-public" class="rounded accent-ink">
+              <span>共有</span>
+            </label>
+          </div>
         </div>
 
         <input type="text" id="ed-title" placeholder="タイトル（リーフは空欄でもOK）" class="w-full text-lg md:text-xl font-medium text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent">
@@ -289,6 +332,33 @@
     </div>
   </div>
 
+  <!-- タスク編集モーダル -->
+  <div id="todo-edit-modal" class="fixed inset-0 z-50 hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="saveTodoEdit(event)" class="bg-surface w-full max-w-md rounded-2xl border border-line shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between bg-canvas/60">
+        <span class="text-xs font-medium text-ink">タスクを編集</span>
+        <button type="button" onclick="closeTodoEdit()" class="text-xs text-inkSub hover:text-ink">閉じる</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="space-y-1.5">
+          <label for="edit-todo-text" class="text-[11px] text-inkMuted">内容</label>
+          <input type="text" id="edit-todo-text" required class="w-full bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-inkSub">
+        </div>
+        <div class="space-y-1.5">
+          <label for="edit-todo-due" class="text-[11px] text-inkMuted">締め切り日（任意）</label>
+          <div class="flex items-center gap-2">
+            <input type="date" id="edit-todo-due" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2 text-xs text-inkSub focus:outline-none focus:border-inkSub">
+            <button type="button" onclick="document.getElementById('edit-todo-due').value=''" class="text-xs text-inkMuted hover:text-ink px-2.5 py-2 rounded-lg hover:bg-surfaceSub">クリア</button>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-line bg-canvas/60 flex justify-end gap-2">
+        <button type="button" onclick="closeTodoEdit()" class="text-xs text-inkSub hover:text-ink px-3.5 py-1.5 rounded-lg hover:bg-surfaceSub">キャンセル</button>
+        <button type="submit" class="bg-ink text-[#FCF9F6] text-xs font-medium px-4 py-1.5 rounded-full hover:bg-accent transition-colors">保存</button>
+      </div>
+    </form>
+  </div>
+
   <!-- リンク挿入ピッカーモーダル -->
   <div id="link-picker-modal" class="fixed inset-0 z-[60] hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-surface w-full max-w-md max-h-[70vh] rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
@@ -306,6 +376,10 @@
       <div class="px-5 py-3 border-b border-line flex items-center justify-between">
         <span id="detail-meta" class="text-xs text-inkMuted"></span>
         <div class="flex items-center gap-2">
+          <button id="detail-pin-btn" class="text-xs text-inkSub hover:text-ink px-2 py-1 rounded-lg hover:bg-surfaceSub flex items-center gap-1" title="ピン留め切替">
+            <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+            <span id="detail-pin-label">ピン</span>
+          </button>
           <button id="detail-edit-btn" class="text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub">編集</button>
           <button onclick="closeDetail()" class="p-1 text-inkMuted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
@@ -335,6 +409,9 @@
       habits: [
         { id: 'h1', title: '朝に白湯を飲んで深呼吸する', startDate: todayStr, targetDays: 30, completedDates: [] }
       ],
+      todos: [
+        { id: 't1', text: 'Folioに最初のリーフを書いてみる', done: false, dueDate: '' }
+      ],
       notes: [
         {
           id: 'n1',
@@ -344,17 +421,20 @@
           date: todayStr,
           tags: ['ガイド'],
           images: [],
-          isPublic: false
+          isPublic: false,
+          isPinned: true
         }
       ]
     };
 
     let state = loadData();
+    if (!Array.isArray(state.todos)) state.todos = [];
     let currentView = 'home';
     let filterType = 'all';
     let notesDisplayMode = 'gallery';
     let calendarMonth = new Date();
     let editingNoteId = null;
+    let editingTodoId = null;
     let editingImages = [];
     let currentEditorType = 'diary';
     let currentSerendipityId = null;
@@ -375,7 +455,7 @@
         console.warn('localStorage capacity exceeded, relying on Firestore cache:', e);
       }
       if (window.saveMetaToCloud) {
-        window.saveMetaToCloud(state.philosophy, state.habits);
+        window.saveMetaToCloud(state.philosophy, state.habits, state.todos);
       }
     }
 
@@ -399,7 +479,7 @@
 
       if (action === 'new') {
         openEditor(null, {
-          type: ['diary', 'idea', 'article'].includes(type) ? type : 'idea',
+          type: ['diary', 'idea', 'article', 'leaf'].includes(type) ? (type === 'leaf' ? 'idea' : type) : 'idea',
           title: title || '',
           body: [text, url].filter(Boolean).join('\n\n')
         });
@@ -435,7 +515,7 @@
 
     function switchView(view) {
       currentView = view;
-      ['home', 'notes', 'settings'].forEach(v => {
+      ['home', 'notes', 'todos', 'settings'].forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
         const pcBtn = document.getElementById(`nav-pc-${v}`);
         if (pcBtn) {
@@ -453,6 +533,7 @@
 
       if (view === 'home') renderHome();
       if (view === 'notes') renderNotes();
+      if (view === 'todos') renderTodos();
       if (view === 'settings') renderSettings();
       lucide.createIcons();
     }
@@ -463,6 +544,31 @@
       renderOnThisDay();
       if (!currentSerendipityId) refreshSerendipity();
       else renderSerendipityCard();
+      renderPinnedNotes();
+    }
+
+    function renderPinnedNotes() {
+      const section = document.getElementById('pinned-section');
+      const container = document.getElementById('pinned-container');
+      const pinned = (state.notes || []).filter(n => n.isPinned);
+
+      if (pinned.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      container.innerHTML = pinned.map(n => `
+        <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl p-4 cursor-pointer hover:border-inkSub/50 transition-all space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] text-inkSub bg-surfaceSub px-1.5 py-0.5 rounded">${labelOfType(n.type)}</span>
+            <span class="text-[10px] text-inkMuted">${n.date || ''}</span>
+          </div>
+          <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || (n.body || '').slice(0, 24))}</h3>
+          <p class="text-xs text-inkSub line-clamp-2 leading-relaxed">${escapeHtml(n.body || '')}</p>
+        </div>
+      `).join('');
+      lucide.createIcons();
     }
 
     function renderHabits() {
@@ -565,6 +671,132 @@
       `;
     }
 
+    // タスク（ToDo）
+    function renderTodos() {
+      const list = document.getElementById('todos-list');
+      const clearBtn = document.getElementById('clear-todos-btn');
+      const todos = state.todos || [];
+      const hasDone = todos.some(t => t.done);
+      clearBtn.classList.toggle('hidden', !hasDone);
+
+      if (todos.length === 0) {
+        list.innerHTML = `<div class="p-10 text-center text-xs text-inkMuted">タスクはまだありません。</div>`;
+        return;
+      }
+
+      const sorted = [...todos].sort((a, b) => {
+        if (Boolean(a.done) !== Boolean(b.done)) return Number(a.done) - Number(b.done);
+        const da = a.dueDate || '9999-12-31';
+        const db = b.dueDate || '9999-12-31';
+        return da.localeCompare(db);
+      });
+
+      list.innerHTML = sorted.map(t => {
+        let dueBadge = '';
+        if (t.dueDate) {
+          const isOverdue = !t.done && t.dueDate < todayStr;
+          const isTodayDue = !t.done && t.dueDate === todayStr;
+          const badgeClass = isOverdue
+            ? 'text-[#FCF9F6] bg-[#8C4A3E]'
+            : isTodayDue
+              ? 'text-ink bg-surfaceSub font-medium'
+              : 'text-inkMuted bg-canvas';
+          const label = isOverdue ? `期限切れ ${t.dueDate.slice(5).replace('-', '/')}`
+            : isTodayDue ? '今日'
+            : t.dueDate.slice(5).replace('-', '/');
+          dueBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${badgeClass}">${label}</span>`;
+        }
+
+        return `
+          <div class="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-canvas/50 transition-colors">
+            <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="w-4 h-4 rounded accent-ink shrink-0">
+              <span class="text-sm truncate ${t.done ? 'line-through text-inkMuted' : 'text-ink'}">${escapeHtml(t.text)}</span>
+            </label>
+            <div class="flex items-center gap-1 shrink-0">
+              ${dueBadge}
+              <button onclick="openTodoEdit('${t.id}')" class="text-inkMuted hover:text-ink p-1 rounded-lg hover:bg-surfaceSub shrink-0" title="編集">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteTodo('${t.id}')" class="text-inkMuted hover:text-red-600 p-1 rounded-lg hover:bg-surfaceSub shrink-0" title="削除">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function addTodo(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-todo-input');
+      const dueInput = document.getElementById('new-todo-due');
+      const text = input.value.trim();
+      if (!text) return;
+      state.todos.unshift({
+        id: 't_' + Date.now(),
+        text,
+        done: false,
+        dueDate: dueInput.value || ''
+      });
+      input.value = '';
+      dueInput.value = '';
+      saveData();
+      renderTodos();
+    }
+
+    function openTodoEdit(id) {
+      const t = state.todos.find(item => item.id === id);
+      if (!t) return;
+      editingTodoId = id;
+      document.getElementById('edit-todo-text').value = t.text || '';
+      document.getElementById('edit-todo-due').value = t.dueDate || '';
+      document.getElementById('todo-edit-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('edit-todo-text').focus(), 50);
+    }
+
+    function closeTodoEdit() {
+      editingTodoId = null;
+      document.getElementById('todo-edit-modal').classList.add('hidden');
+    }
+
+    function saveTodoEdit(e) {
+      e.preventDefault();
+      if (!editingTodoId) return;
+      const t = state.todos.find(item => item.id === editingTodoId);
+      if (!t) return;
+      const text = document.getElementById('edit-todo-text').value.trim();
+      if (!text) return;
+      t.text = text;
+      t.dueDate = document.getElementById('edit-todo-due').value || '';
+      saveData();
+      closeTodoEdit();
+      renderTodos();
+      showToast('タスクを更新しました');
+    }
+
+    function toggleTodo(id) {
+      const t = state.todos.find(item => item.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      saveData();
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      state.todos = state.todos.filter(item => item.id !== id);
+      saveData();
+      renderTodos();
+    }
+
+    function clearCompletedTodos() {
+      state.todos = state.todos.filter(item => !item.done);
+      saveData();
+      renderTodos();
+      showToast('完了済みタスクを削除しました');
+    }
+
     function setFilterType(type) {
       filterType = type;
       renderNotes();
@@ -593,7 +825,7 @@
       const filtered = (state.notes || [])
         .filter(n => filterType === 'all' || n.type === filterType)
         .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q) || (n.tags || []).some(tg => tg.toLowerCase().includes(q)))
-        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        .sort((a, b) => (Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned))) || (b.date || '').localeCompare(a.date || ''));
 
       const container = document.getElementById('notes-container');
 
@@ -616,6 +848,7 @@
                   <div class="flex items-center gap-2 mb-1">
                     <span class="text-[11px] text-inkMuted font-mono">${n.date || ''}</span>
                     <span class="text-[10px] text-inkSub bg-surfaceSub px-1.5 py-0.5 rounded">${labelOfType(n.type)}</span>
+                    ${n.isPinned ? `<span class="text-[10px] text-accent flex items-center gap-0.5"><i data-lucide="pin" class="w-3 h-3"></i></span>` : ''}
                   </div>
                   <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || (n.body || '').slice(0, 32))}</h3>
                 </div>
@@ -624,6 +857,7 @@
             `).join('')}
           </div>
         `;
+        lucide.createIcons();
       } else {
         container.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -631,7 +865,7 @@
               <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl overflow-hidden cursor-pointer hover:border-inkSub/50 transition-all flex flex-col">
                 ${n.images && n.images.length
                   ? `<img src="${n.images[0]}" class="w-full h-36 object-cover border-b border-line">`
-                  : `<div class="w-full h-20 bg-canvas/80 border-b border-line flex items-center px-4 text-[11px] text-inkMuted">${labelOfType(n.type)}</div>`
+                  : `<div class="w-full h-20 bg-canvas/80 border-b border-line flex items-center justify-between px-4 text-[11px] text-inkMuted"><span>${labelOfType(n.type)}</span>${n.isPinned ? `<i data-lucide="pin" class="w-3.5 h-3.5 text-accent"></i>` : ''}</div>`
                 }
                 <div class="p-4 flex-1 flex flex-col justify-between space-y-2">
                   <div>
@@ -640,7 +874,10 @@
                   </div>
                   <div class="flex items-center justify-between pt-2 text-[10px] text-inkMuted">
                     <span>${n.date || ''}</span>
-                    ${n.isPublic ? `<span class="flex items-center gap-0.5"><i data-lucide="globe" class="w-3 h-3"></i>共有中</span>` : ''}
+                    <div class="flex items-center gap-2">
+                      ${n.isPinned && n.images && n.images.length ? `<i data-lucide="pin" class="w-3 h-3 text-accent"></i>` : ''}
+                      ${n.isPublic ? `<span class="flex items-center gap-0.5"><i data-lucide="globe" class="w-3 h-3"></i>共有中</span>` : ''}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -717,6 +954,7 @@
         document.getElementById('ed-title').value = n.title || '';
         document.getElementById('ed-body').value = n.body || '';
         document.getElementById('ed-tags').value = (n.tags || []).join(', ');
+        document.getElementById('ed-is-pinned').checked = !!n.isPinned;
         document.getElementById('ed-is-public').checked = !!n.isPublic;
         editingImages = [...(n.images || [])];
         deleteBtn.classList.remove('hidden');
@@ -726,6 +964,7 @@
         document.getElementById('ed-title').value = prefill?.title || '';
         document.getElementById('ed-body').value = prefill?.body || '';
         document.getElementById('ed-tags').value = prefill?.tags ? prefill.tags.join(', ') : '';
+        document.getElementById('ed-is-pinned').checked = false;
         document.getElementById('ed-is-public').checked = false;
         deleteBtn.classList.add('hidden');
       }
@@ -831,6 +1070,7 @@
       const body = document.getElementById('ed-body').value.trim();
       const date = document.getElementById('ed-date').value || todayStr;
       const tags = document.getElementById('ed-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+      const isPinned = document.getElementById('ed-is-pinned').checked;
       const isPublic = currentEditorType === 'article' && document.getElementById('ed-is-public').checked;
 
       if (!title && !body && editingImages.length === 0) {
@@ -838,17 +1078,19 @@
         return;
       }
 
+      let savedId = editingNoteId;
       if (editingNoteId) {
         const idx = state.notes.findIndex(n => n.id === editingNoteId);
         if (idx >= 0) {
-          state.notes[idx] = { ...state.notes[idx], type: currentEditorType, title, body, date, tags, images: editingImages, isPublic };
+          state.notes[idx] = { ...state.notes[idx], type: currentEditorType, title, body, date, tags, images: editingImages, isPinned, isPublic };
           if (window.saveNoteToCloud) window.saveNoteToCloud(state.notes[idx]);
         }
       } else {
+        savedId = 'n_' + Date.now();
         const newNote = {
-          id: 'n_' + Date.now(),
+          id: savedId,
           type: currentEditorType,
-          title, body, date, tags, images: editingImages, isPublic
+          title, body, date, tags, images: editingImages, isPinned, isPublic
         };
         state.notes.unshift(newNote);
         if (window.saveNoteToCloud) window.saveNoteToCloud(newNote);
@@ -857,6 +1099,19 @@
       saveData();
       closeEditor();
       showToast('保存しました');
+      if (currentView === 'home') renderHome();
+      if (currentView === 'notes') renderNotes();
+      if (savedId) openDetail(savedId);
+    }
+
+    function togglePinFromDetail(noteId) {
+      const n = state.notes.find(item => item.id === noteId);
+      if (!n) return;
+      n.isPinned = !n.isPinned;
+      if (window.saveNoteToCloud) window.saveNoteToCloud(n);
+      saveData();
+      document.getElementById('detail-pin-label').textContent = n.isPinned ? 'ピン解除' : 'ピン';
+      showToast(n.isPinned ? 'ホームにピン留めしました' : 'ピン留めを解除しました');
       if (currentView === 'home') renderHome();
       if (currentView === 'notes') renderNotes();
     }
@@ -892,8 +1147,9 @@
       document.getElementById('detail-body').innerHTML = formatBodyWithLinks(n.body || '');
       document.getElementById('detail-images').innerHTML = (n.images || []).map(src => `<img src="${src}" class="w-full rounded-xl border border-line object-cover">`).join('');
       document.getElementById('detail-tags').innerHTML = (n.tags || []).map(t => `<span class="text-xs text-inkSub bg-surfaceSub px-2.5 py-0.5 rounded-full">#${escapeHtml(t)}</span>`).join('');
+      document.getElementById('detail-pin-label').textContent = n.isPinned ? 'ピン解除' : 'ピン';
+      document.getElementById('detail-pin-btn').onclick = () => togglePinFromDetail(n.id);
 
-      // バックリンク計算
       const backlinksWrap = document.getElementById('detail-backlinks');
       const backlinksList = document.getElementById('detail-backlinks-list');
       if (n.title) {
@@ -1003,10 +1259,10 @@
     let unsubscribeUser = null;
     let unsubscribeNotes = null;
 
-    window.saveMetaToCloud = async (philosophy, habits) => {
+    window.saveMetaToCloud = async (philosophy, habits, todos) => {
       if (!currentUser) return;
       try {
-        await setDoc(doc(db, 'users', currentUser.uid), { philosophy, habits }, { merge: true });
+        await setDoc(doc(db, 'users', currentUser.uid), { philosophy, habits, todos }, { merge: true });
       } catch (e) {
         console.error('Firestore meta save error:', e);
       }
@@ -1048,6 +1304,7 @@
     function refreshCurrentView() {
       if (currentView === 'home') renderHome();
       if (currentView === 'notes') renderNotes();
+      if (currentView === 'todos') renderTodos();
       if (currentView === 'settings') renderSettings();
     }
 
@@ -1083,13 +1340,14 @@
             const d = snap.data();
             if (typeof d.philosophy === 'string') state.philosophy = d.philosophy;
             if (Array.isArray(d.habits)) state.habits = d.habits;
+            if (Array.isArray(d.todos)) state.todos = d.todos;
             if (Array.isArray(d.notes) && d.notes.length > 0) {
               migrateLegacyNotesIfNeeded(user.uid, d.notes);
             }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
             refreshCurrentView();
           } else {
-            window.saveMetaToCloud(state.philosophy, state.habits);
+            window.saveMetaToCloud(state.philosophy, state.habits, state.todos);
             (state.notes || []).forEach(n => window.saveNoteToCloud(n));
           }
         }, (err) => console.error('User snapshot error:', err));
