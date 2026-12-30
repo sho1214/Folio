@@ -89,6 +89,10 @@
     </nav>
 
     <div class="flex items-center gap-2">
+      <button id="auth-btn" onclick="toggleAuth()" class="flex items-center gap-1.5 border border-line bg-surface hover:bg-surfaceSub text-ink text-xs font-medium px-3 py-1.5 rounded-full transition-colors">
+        <i data-lucide="user" class="w-3.5 h-3.5"></i>
+        <span id="auth-label">ログイン</span>
+      </button>
       <button onclick="openEditor()" class="flex items-center gap-1.5 bg-ink hover:bg-accent text-surface text-xs font-medium px-3.5 py-2 rounded-full transition-colors shadow-sm">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>書く</span>
@@ -430,6 +434,9 @@
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (window.saveDataToCloud) {
+        window.saveDataToCloud(state);
+      }
     }
 
     // =========================================================================
@@ -1070,6 +1077,87 @@
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
+  </script>
+
+  <!-- Firebase SDK (Googleログイン & Firestore オフライン永続化同期) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCoihO41ZDb6pjqAeZO4ZtcW2H_TfWf_Hk",
+      authDomain: "folio-memo-app.firebaseapp.com",
+      projectId: "folio-memo-app",
+      storageBucket: "folio-memo-app.firebasestorage.app",
+      messagingSenderId: "90276635162",
+      appId: "1:90276635162:web:09275f4ad7b7e4ce35e7a3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+
+    window.saveDataToCloud = async (data) => {
+      if (!currentUser) return;
+      try {
+        await setDoc(doc(db, 'users', currentUser.uid), data, { merge: true });
+      } catch (e) {
+        console.error('Firestore save error:', e);
+      }
+    };
+
+    window.toggleAuth = async () => {
+      if (currentUser) {
+        await signOut(auth);
+        showToast('ログアウトしました');
+      } else {
+        const provider = new GoogleAuthProvider();
+        try {
+          await signInWithPopup(auth, provider);
+          showToast('ログインしました');
+        } catch (e) {
+          console.error('Auth error:', e);
+          showToast('ログインに失敗しました');
+        }
+      }
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      const label = document.getElementById('auth-label');
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      if (user) {
+        if (label) label.textContent = user.displayName ? user.displayName.split(' ')[0] : '同期中';
+        const userRef = doc(db, 'users', user.uid);
+        unsubscribeSnapshot = onSnapshot(userRef, (snap) => {
+          if (snap.exists()) {
+            const cloudData = snap.data();
+            state = cloudData;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            if (currentView === 'home') renderHome();
+            if (currentView === 'notes') renderNotes();
+            if (currentView === 'settings') renderSettings();
+          } else {
+            // 初回ログイン時はローカルのデータをクラウドへ初期保存
+            window.saveDataToCloud(state);
+          }
+        }, (err) => {
+          console.error('Snapshot error:', err);
+        });
+      } else {
+        if (label) label.textContent = 'ログイン';
+      }
+    });
   </script>
 </body>
 </html>
