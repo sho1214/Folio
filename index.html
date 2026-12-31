@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Folio — Notes & Life Record</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple_touch_icon.png">
   <meta name="theme-color" content="#F4EFEA">
   <!-- Tailwind CSS -->
@@ -68,7 +68,7 @@
   <!-- トップヘッダー -->
   <header class="sticky top-0 z-30 glass-nav border-b border-line/80 px-4 md:px-8 h-14 flex items-center justify-between">
     <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('home')">
-      <img src="icon.png" alt="Folio" class="w-7 h-7 rounded-lg shadow-sm">
+      <img src="icon.svg" alt="Folio" class="w-7 h-7 rounded-lg shadow-sm">
       <span class="font-medium tracking-tight text-sm md:text-base text-ink">Folio</span>
     </div>
 
@@ -241,16 +241,18 @@
         <p class="text-xs text-inkMuted mt-1">クラウド同期・生き方の指針・30日習慣・バックアップを管理します。</p>
       </div>
 
-      <!-- Google ログイン・同期 -->
+      <!-- Google ログイン・同期（安全装置付き） -->
       <div class="bg-surface border border-line rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+        <div class="space-y-1">
           <h2 class="text-sm font-medium text-ink flex items-center gap-2">
             <i data-lucide="cloud" class="w-4 h-4 text-accent"></i>
             <span>クラウド同期（Firebase）</span>
           </h2>
-          <p id="auth-status-text" class="text-xs text-inkMuted mt-1">ローカルモードで動作中</p>
+          <p id="auth-status-text" class="text-xs text-inkMuted">ローカルモードで動作中</p>
+          <p id="auth-uid-text" class="hidden text-[10px] text-inkMuted font-mono"></p>
+          <p id="sync-status-badge" class="hidden text-[11px] font-medium"></p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <button id="btn-google-login" onclick="signInWithGoogle()" class="bg-ink text-white text-xs font-medium px-4 py-2 rounded-xl hover:bg-inkSub transition-colors">Googleでログイン</button>
           <button id="btn-google-logout" onclick="signOutUser()" class="hidden border border-line bg-canvas text-ink text-xs font-medium px-4 py-2 rounded-xl hover:bg-surfaceSub transition-colors">ログアウト</button>
         </div>
@@ -352,18 +354,14 @@
     <!-- 本文エリア（中央 max-w-3xl） -->
     <div class="flex-1 overflow-y-auto px-5 md:px-8 py-6">
       <div class="max-w-3xl mx-auto space-y-4">
-        <!-- タイトル -->
         <input type="text" id="ws-title" oninput="autoSaveWorkspace()" placeholder="タイトル（空欄でもOK）" class="w-full text-xl md:text-2xl font-medium text-ink placeholder:text-inkMuted/60 focus:outline-none bg-transparent">
 
-        <!-- Google ドライブ / 論文リンク（リーフ用） -->
         <div id="ws-link-wrap" class="hidden">
           <input type="url" id="ws-external-url" oninput="autoSaveWorkspace()" placeholder="Googleドライブや論文・記事のURLを貼り付け..." class="w-full text-xs bg-canvas border border-line rounded-xl px-3.5 py-2 text-ink focus:outline-none focus:border-accent">
         </div>
 
-        <!-- 編集用テキストエリア -->
         <textarea id="ws-body" oninput="autoSaveWorkspace()" onkeydown="handleMarkdownEnter(event)" rows="14" placeholder="自由に書き留める...（#タグ を書くと自動でタグ化されます）" class="w-full text-base leading-relaxed text-ink placeholder:text-inkMuted/60 focus:outline-none bg-transparent resize-none"></textarea>
 
-        <!-- リッチ表示用プレビュー -->
         <div id="ws-preview" class="hidden space-y-4">
           <div id="ws-preview-link"></div>
           <div id="ws-preview-body" class="md-content text-base leading-relaxed text-ink"></div>
@@ -375,7 +373,7 @@
       </div>
     </div>
 
-    <!-- 押しやすい1段の書式ツールバー（編集時のみ表示） -->
+    <!-- 書式ツールバー -->
     <div id="ws-toolbar" class="border-t border-line bg-canvas/90 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">
       <div class="flex items-center gap-1">
         <button onclick="insertMd('## ')" class="px-3 py-2 rounded-lg text-xs font-semibold text-ink hover:bg-surfaceSub">H</button>
@@ -396,7 +394,7 @@
   <!-- トースト通知 -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-ink text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
-  <!-- Firebase SDK -->
+  <!-- Firebase SDK（同期ステータス・UID表示・エラー通知・未送信保護） -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -418,12 +416,25 @@
 
     let currentUser = null;
     let unsubscribeSnapshot = null;
+    let isSyncing = false;
+    let lastLocalWriteAt = 0;
+
+    function setSyncStatus(text, tone = 'muted') {
+      const badge = document.getElementById('sync-status-badge');
+      if (!badge) return;
+      badge.classList.remove('hidden', 'text-emerald-700', 'text-amber-700', 'text-red-600', 'text-inkMuted');
+      badge.textContent = text;
+      if (tone === 'ok') badge.classList.add('text-emerald-700');
+      else if (tone === 'pending') badge.classList.add('text-amber-700');
+      else if (tone === 'error') badge.classList.add('text-red-600');
+      else badge.classList.add('text-inkMuted');
+    }
 
     window.signInWithGoogle = async () => {
       try {
         await signInWithPopup(auth, provider);
       } catch (e) {
-        window.showToast('ログインに失敗しました');
+        window.showToast(`ログイン失敗: ${e.code || e.message}`);
       }
     };
 
@@ -434,35 +445,64 @@
 
     window.pushToCloud = async (data) => {
       if (!currentUser) return;
+      isSyncing = true;
+      lastLocalWriteAt = Date.now();
+      setSyncStatus('クラウドへ送信中...', 'pending');
       try {
         await setDoc(doc(db, 'users', currentUser.uid), data, { merge: true });
+        setSyncStatus(`同期済み ✓（${new Date().toLocaleTimeString('ja-JP')}）`, 'ok');
       } catch (e) {
         console.error('Firestore sync error:', e);
+        setSyncStatus(`同期エラー: ${e.code || e.message}`, 'error');
+        window.showToast(`同期エラー（未送信）: ${e.code || '保存失敗'}`);
+      } finally {
+        isSyncing = false;
       }
     };
 
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
       const statusEl = document.getElementById('auth-status-text');
+      const uidEl = document.getElementById('auth-uid-text');
       const loginBtn = document.getElementById('btn-google-login');
       const logoutBtn = document.getElementById('btn-google-logout');
       if (user) {
-        if (statusEl) statusEl.textContent = `${user.email} で同期中`;
+        if (statusEl) statusEl.textContent = `${user.email} でログイン中`;
+        if (uidEl) {
+          uidEl.textContent = `UID: ${user.uid}`;
+          uidEl.classList.remove('hidden');
+        }
         if (loginBtn) loginBtn.classList.add('hidden');
         if (logoutBtn) logoutBtn.classList.remove('hidden');
+        setSyncStatus('クラウド接続中...', 'pending');
+
         if (unsubscribeSnapshot) unsubscribeSnapshot();
-        unsubscribeSnapshot = onSnapshot(doc(db, 'users', user.uid), (snap) => {
-          if (snap.exists()) {
-            const remote = snap.data();
-            if (remote && Array.isArray(remote.notes)) {
-              window.applyRemoteState(remote);
+        unsubscribeSnapshot = onSnapshot(
+          doc(db, 'users', user.uid),
+          (snap) => {
+            if (isSyncing || Date.now() - lastLocalWriteAt < 1500) {
+              return; // 送信直後のローカル未送信データを保護
             }
+            if (snap.exists()) {
+              const remote = snap.data();
+              if (remote && Array.isArray(remote.notes)) {
+                window.applyRemoteState(remote);
+              }
+            }
+            setSyncStatus('同期済み ✓', 'ok');
+          },
+          (err) => {
+            console.error('Firestore listen error:', err);
+            setSyncStatus(`読込エラー: ${err.code || err.message}`, 'error');
+            window.showToast(`読込エラー: ${err.code || '権限または通信を確認してください'}`);
           }
-        });
+        );
       } else {
         if (statusEl) statusEl.textContent = 'ローカルモードで動作中';
+        if (uidEl) uidEl.classList.add('hidden');
         if (loginBtn) loginBtn.classList.remove('hidden');
         if (logoutBtn) logoutBtn.classList.add('hidden');
+        setSyncStatus('ローカルのみ（未ログイン）', 'muted');
         if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
       }
     });
@@ -521,14 +561,12 @@
     let calendarMonth = new Date();
     let currentSerendipityId = null;
 
-    // 一括選択
     let isSelectMode = false;
     let selectedNoteIds = new Set();
 
-    // ワークスペースタブ
     let openTabIds = [];
     let activeTabId = null;
-    let workspaceMode = 'edit'; // 'edit' | 'view'
+    let workspaceMode = 'edit';
 
     function loadData() {
       try {
@@ -540,7 +578,6 @@
           if (!Array.isArray(parsed.notes)) parsed.notes = [];
           return parsed;
         }
-        // 旧キーからの自動救出
         for (const k of LEGACY_KEYS) {
           const legacyRaw = localStorage.getItem(k);
           if (legacyRaw) {
@@ -593,7 +630,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.remove('opacity-0');
-      setTimeout(() => t.classList.add('opacity-0'), 2200);
+      setTimeout(() => t.classList.add('opacity-0'), 2600);
     }
 
     function extractTags(body) {
@@ -610,9 +647,6 @@
       return { diary: '日記', idea: 'リーフ', article: '記事' }[type] || 'メモ';
     }
 
-    // =========================================================================
-    // ナビゲーション
-    // =========================================================================
     function switchView(view) {
       currentView = view;
       ['home', 'notes', 'tasks', 'settings'].forEach(v => {
@@ -638,9 +672,6 @@
       lucide.createIcons();
     }
 
-    // =========================================================================
-    // 1. ホーム描画
-    // =========================================================================
     function renderHome() {
       document.getElementById('philosophy-display').textContent = state.philosophy;
       renderHabits();
@@ -753,9 +784,6 @@
       lucide.createIcons();
     }
 
-    // =========================================================================
-    // 2. メモ一覧 & 一括操作
-    // =========================================================================
     function setFilterType(t) { filterType = t; renderNotes(); }
     function setNotesDisplayMode(m) { notesDisplayMode = m; renderNotes(); }
     function toggleTagFilter(tag) { activeTag = activeTag === tag ? null : tag; renderNotes(); }
@@ -809,7 +837,6 @@
           : 'p-1.5 rounded-lg text-inkMuted hover:text-ink transition-all';
       });
 
-      // タグピル
       const allTags = [...new Set(state.notes.flatMap(n => n.tags || []))];
       document.getElementById('tag-pills-container').innerHTML = allTags.map(tag => `
         <button onclick="toggleTagFilter('${escapeHtml(tag)}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${activeTag === tag ? 'bg-accent text-white' : 'bg-accentSoft text-accentInk hover:bg-accent/20'}">#${escapeHtml(tag)}</button>
@@ -910,9 +937,6 @@
     }
     function shiftMonth(delta) { calendarMonth.setMonth(calendarMonth.getMonth() + delta); renderNotes(); }
 
-    // =========================================================================
-    // 3. タスク管理（タイトル下の日付配置＆直接編集）
-    // =========================================================================
     function addTodo() {
       const textEl = document.getElementById('new-todo-text');
       const dateEl = document.getElementById('new-todo-date');
@@ -979,9 +1003,6 @@
       lucide.createIcons();
     }
 
-    // =========================================================================
-    // 4. 統合・全画面ワークスペース
-    // =========================================================================
     function createNewNoteAndOpen() {
       const id = 'n_' + Date.now();
       state.notes.unshift({ id, type: 'idea', title: '', body: '', date: getLocalDateStr(), tags: [], externalUrl: '', pinned: false, images: [] });
@@ -1112,7 +1133,6 @@
                  .replace(/\n/g, '<br>');
       document.getElementById('ws-preview-body').innerHTML = html;
 
-      // バックリンク
       const backlinks = n.title ? state.notes.filter(x => x.id !== n.id && (x.body || '').includes(`[[${n.title}]]`)) : [];
       const blWrap = document.getElementById('ws-backlinks');
       blWrap.classList.toggle('hidden', !backlinks.length);
@@ -1134,7 +1154,6 @@
       showToast('削除しました');
     }
 
-    // 書式ボタン & 改行時の自動継続
     function insertMd(prefix) {
       const ta = document.getElementById('ws-body');
       const s = ta.selectionStart, e = ta.selectionEnd;
@@ -1161,7 +1180,6 @@
       e.preventDefault();
       const [, indent, marker, rest] = match;
       if (!rest.trim()) {
-        // 空のリスト行でEnter → リスト終了
         ta.value = ta.value.slice(0, lineStart) + ta.value.slice(pos);
         ta.selectionStart = ta.selectionEnd = lineStart;
       } else {
@@ -1173,9 +1191,6 @@
       autoSaveWorkspace();
     }
 
-    // =========================================================================
-    // 5. 設定・管理
-    // =========================================================================
     function renderSettings() {
       document.getElementById('philosophy-input').value = state.philosophy;
       document.getElementById('settings-habits-list').innerHTML = state.habits.map(h => `
