@@ -376,6 +376,8 @@
   <!-- ==================== 閲覧モーダル ==================== -->
   <div id="detail-modal" class="fixed inset-0 z-40 hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-surface w-full max-w-2xl max-h-[86vh] rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
+      <!-- 複数メモ行き来用タブバー -->
+      <div id="detail-tabs-bar" class="hidden px-3 pt-2 bg-canvas/80 border-b border-line flex items-center gap-1 overflow-x-auto"></div>
       <div class="px-5 py-3 border-b border-line flex items-center justify-between gap-2">
         <span id="detail-meta" class="text-xs text-inkMuted truncate"></span>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -483,16 +485,16 @@
 
   <script>
     // =========================================================================
-    // Firebase 設定（ご自身のプロジェクトの値に書き換えてください）
+    // Firebase 設定
     // =========================================================================
     const firebaseConfig = {
-  apiKey: "AIzaSyCoihO41ZDb6pjqAeZO4ZtcW2H_TfWf_Hk",
-  authDomain: "folio-memo-app.firebaseapp.com",
-  projectId: "folio-memo-app",
-  storageBucket: "folio-memo-app.firebasestorage.app",
-  messagingSenderId: "90276635162",
-  appId: "1:90276635162:web:09275f4ad7b7e4ce35e7a3"
-};
+      apiKey: "AIzaSyCoihO41ZDb6pjqAeZO4ZtcW2H_TfWf_Hk",
+      authDomain: "folio-memo-app.firebaseapp.com",
+      projectId: "folio-memo-app",
+      storageBucket: "folio-memo-app.firebasestorage.app",
+      messagingSenderId: "90276635162",
+      appId: "1:90276635162:web:09275f4ad7b7e4ce35e7a3"
+    };
     const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
 
     let fbAuth = null, fbDb = null, currentUser = null, unsubscribeSnap = null;
@@ -542,6 +544,7 @@
     let currentSerendipityId = null;
     let currentDetailNoteId = null;
     let isDetailMapMode = false;
+    let openDetailTabIds = [];
     let editingTaskId = null;
 
     // マインドマップ状態
@@ -585,6 +588,7 @@
       lucide.createIcons();
       updateTodayLabel();
       initMmGestures();
+      initEditorViewportSync();
 
       if (fbAuth) {
         fbAuth.onAuthStateChanged(user => {
@@ -1111,6 +1115,11 @@
       const n = state.notes.find(item => item.id === noteId);
       if (!n) return;
       currentDetailNoteId = n.id;
+      if (!openDetailTabIds.includes(n.id)) {
+        openDetailTabIds.push(n.id);
+        if (openDetailTabIds.length > 6) openDetailTabIds.shift();
+      }
+      renderDetailTabs();
       isDetailMapMode = false;
       document.getElementById('detail-meta').textContent = `${labelOfType(n.type)} · ${n.date}${n.isPublic ? ' · 閲覧共有中' : ''}`;
       document.getElementById('detail-title').textContent = n.title || '';
@@ -1158,6 +1167,41 @@
     }
 
     function closeDetail() { document.getElementById('detail-modal').classList.add('hidden'); }
+    function renderDetailTabs() {
+      const bar = document.getElementById('detail-tabs-bar');
+      // 削除済みメモを除外
+      openDetailTabIds = openDetailTabIds.filter(id => state.notes.some(x => x.id === id));
+      if (openDetailTabIds.length <= 1) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+      bar.classList.remove('hidden');
+      bar.innerHTML = openDetailTabIds.map(id => {
+        const item = state.notes.find(x => x.id === id);
+        if (!item) return '';
+        const isActive = id === currentDetailNoteId;
+        const label = escapeHtml((item.title || item.body.slice(0, 12) || '無題').slice(0, 14));
+        return `
+          <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-t-lg text-[11px] border-t border-x shrink-0 cursor-pointer transition-colors ${isActive ? 'bg-surface border-line text-ink font-medium -mb-[1px]' : 'bg-surfaceSub/50 border-transparent text-inkMuted hover:text-ink'}">
+            <span onclick="openDetail('${id}')" class="truncate max-w-[110px]">${label}</span>
+            <button onclick="event.stopPropagation(); closeDetailTab('${id}')" class="hover:text-red-600 ml-0.5 leading-none">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+    function closeDetailTab(tabId) {
+      openDetailTabIds = openDetailTabIds.filter(id => id !== tabId);
+      if (currentDetailNoteId === tabId) {
+        if (openDetailTabIds.length > 0) {
+          openDetail(openDetailTabIds[openDetailTabIds.length - 1]);
+        } else {
+          closeDetail();
+        }
+      } else {
+        renderDetailTabs();
+      }
+    }
     function togglePinCurrentDetail() {
       const n = state.notes.find(x => x.id === currentDetailNoteId);
       if (!n) return;
@@ -1167,20 +1211,72 @@
       if (currentView === 'home') renderHome();
     }
 
-    function formatBodyHtml(text) {
-      let html = escapeHtml(text);
+    function formatInlineMd(raw) {
+      let html = escapeHtml(raw);
+      // 太字 **text**
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-ink">$1</strong>');
+      // 内部リンク [[title]]
       html = html.replace(/\[\[([^\]]+)\]\]/g, (_, t) => {
         const target = state.notes.find(x => x.title === t);
         return target
           ? `<button onclick="openDetail('${target.id}')" class="text-accent underline decoration-accent/50 hover:text-ink font-medium">${escapeHtml(t)}</button>`
           : `<span class="text-inkMuted">[[${escapeHtml(t)}]]</span>`;
       });
+      // URLカード
       html = html.replace(/(https?:\/\/[^\s<]+)/g, url => {
         let host = url;
         try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
         return `<a href="${url}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-canvas border border-line rounded-lg px-2 py-0.5 text-xs text-accent hover:underline"><img src="https://www.google.com/s2/favicons?domain=${host}&sz=32" class="w-3.5 h-3.5 rounded-sm">${escapeHtml(host)}</a>`;
       });
-      return html.replace(/\n/g, '<br>');
+      return html;
+    }
+
+    function formatBodyHtml(text) {
+      const lines = (text || '').split('\n');
+      return lines.map(line => {
+        if (/^###\s+/.test(line)) {
+          return `<h4 class="text-sm font-semibold text-ink pt-2">${formatInlineMd(line.replace(/^###\s+/, ''))}</h4>`;
+        }
+        if (/^##\s+/.test(line)) {
+          return `<h3 class="text-base font-semibold text-ink pt-2 border-b border-line/60 pb-1">${formatInlineMd(line.replace(/^##\s+/, ''))}</h3>`;
+        }
+        if (/^#\s+/.test(line)) {
+          return `<h2 class="text-lg font-semibold text-ink pt-2">${formatInlineMd(line.replace(/^#\s+/, ''))}</h2>`;
+        }
+        if (/^>\s?/.test(line)) {
+          return `<blockquote class="border-l-2 border-accent/60 pl-3 py-0.5 text-inkSub italic bg-canvas/50 rounded-r-lg">${formatInlineMd(line.replace(/^>\s?/, ''))}</blockquote>`;
+        }
+        const cbMatch = line.match(/^(\s*)[-*]\s+\[([ xX])\]\s+(.*)$/);
+        if (cbMatch) {
+          const checked = cbMatch[2].toLowerCase() === 'x';
+          const pad = cbMatch[1].length * 8;
+          return `<div class="flex items-start gap-2" style="padding-left:${pad}px"><span class="mt-1 inline-flex w-3.5 h-3.5 rounded border items-center justify-center text-[10px] shrink-0 ${checked ? 'bg-ink border-ink text-white' : 'border-inkMuted/70'}">${checked ? '✓' : ''}</span><span class="${checked ? 'line-through text-inkMuted' : ''}">${formatInlineMd(cbMatch[3])}</span></div>`;
+        }
+        const liMatch = line.match(/^(\s*)[-*]\s+(.*)$/);
+        if (liMatch) {
+          const pad = liMatch[1].length * 10;
+          return `<div class="flex items-start gap-2" style="padding-left:${pad}px"><span class="text-inkMuted shrink-0">•</span><span>${formatInlineMd(liMatch[2])}</span></div>`;
+        }
+        if (!line.trim()) return `<div class="h-2"></div>`;
+        return `<div>${formatInlineMd(line)}</div>`;
+      }).join('');
+    }
+
+    // ソフトウェアキーボード表示時にエディタの高さを可視領域へフィットさせる
+    function initEditorViewportSync() {
+      if (!window.visualViewport) return;
+      const modal = document.getElementById('editor-modal');
+      const sync = () => {
+        if (modal.classList.contains('hidden')) {
+          modal.style.height = '';
+          modal.style.top = '';
+          return;
+        }
+        modal.style.height = `${window.visualViewport.height}px`;
+        modal.style.top = `${window.visualViewport.offsetTop}px`;
+      };
+      window.visualViewport.addEventListener('resize', sync);
+      window.visualViewport.addEventListener('scroll', sync);
     }
 
     // =========================================================================
