@@ -110,15 +110,6 @@
         <p id="philosophy-display" class="text-sm md:text-base leading-relaxed text-ink font-light whitespace-pre-wrap"></p>
       </div>
 
-      <!-- ピン留めメモ（あるときだけ表示） -->
-      <div id="pinned-section" class="hidden space-y-3">
-        <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
-          <i data-lucide="pin" class="w-3.5 h-3.5 text-accent"></i>
-          <span>ピン留め</span>
-        </h2>
-        <div id="pinned-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-      </div>
-
       <!-- 30日ハビットトラッカー -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
@@ -156,6 +147,15 @@
           <div id="serendipity-container" class="flex-1 flex flex-col justify-center"></div>
         </div>
       </div>
+
+      <!-- ピン留めメモ（ホーム最下部に表示） -->
+      <div id="pinned-section" class="hidden space-y-3 pt-2">
+        <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
+          <i data-lucide="pin" class="w-3.5 h-3.5 text-accent"></i>
+          <span>ピン留め</span>
+        </h2>
+        <div id="pinned-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
     </section>
 
     <!-- ==================== 2. メモ一覧 ==================== -->
@@ -168,16 +168,23 @@
           <button onclick="setFilterType('article')" id="filter-article" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">記事</button>
         </div>
 
-        <div class="flex items-center gap-1 bg-surfaceSub p-1 rounded-xl self-start sm:self-auto border border-line/60">
-          <button onclick="setNotesDisplayMode('list')" id="mode-list" class="p-1.5 rounded-lg transition-all" title="リスト表示">
-            <i data-lucide="list" class="w-4 h-4"></i>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <!-- 複数選択モード切り替えボタン -->
+          <button onclick="toggleSelectMode()" id="btn-select-mode" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-line bg-surface text-inkSub hover:text-ink transition-colors">
+            選択
           </button>
-          <button onclick="setNotesDisplayMode('gallery')" id="mode-gallery" class="p-1.5 rounded-lg transition-all" title="カード表示">
-            <i data-lucide="layout-grid" class="w-4 h-4"></i>
-          </button>
-          <button onclick="setNotesDisplayMode('calendar')" id="mode-calendar" class="p-1.5 rounded-lg transition-all" title="カレンダー表示">
-            <i data-lucide="calendar" class="w-4 h-4"></i>
-          </button>
+
+          <div class="flex items-center gap-1 bg-surfaceSub p-1 rounded-xl border border-line/60">
+            <button onclick="setNotesDisplayMode('list')" id="mode-list" class="p-1.5 rounded-lg transition-all" title="リスト表示">
+              <i data-lucide="list" class="w-4 h-4"></i>
+            </button>
+            <button onclick="setNotesDisplayMode('gallery')" id="mode-gallery" class="p-1.5 rounded-lg transition-all" title="カード表示">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            </button>
+            <button onclick="setNotesDisplayMode('calendar')" id="mode-calendar" class="p-1.5 rounded-lg transition-all" title="カレンダー表示">
+              <i data-lucide="calendar" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -190,7 +197,7 @@
       <!-- タグ絞り込みピル -->
       <div id="tag-pills-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
 
-      <!-- メモ一覧コンテナ -->
+      <!-- メモ描画領域 -->
       <div id="notes-container"></div>
     </section>
 
@@ -198,46 +205,45 @@
     <section id="view-tasks" class="hidden space-y-6">
       <div class="border-b border-line pb-4">
         <h1 class="text-xl font-normal tracking-tight text-ink">タスク</h1>
-        <p class="text-xs text-inkMuted mt-1">期限の日付を設定したり、タイトルをタップして直接編集できます。</p>
+        <p class="text-xs text-inkMuted mt-1">日付を決めたり、タイトルをタップしてその場で編集できます。</p>
       </div>
 
-      <!-- タスク追加フォーム -->
-      <div class="bg-surface border border-line rounded-2xl p-4 flex flex-col sm:flex-row gap-2.5 shadow-sm">
-        <input type="text" id="new-todo-input" placeholder="新しいタスクを入力..." onkeydown="if(event.key==='Enter') addTodo()" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-accent">
-        <div class="flex items-center gap-2">
-          <input type="date" id="new-todo-date" class="bg-canvas border border-line rounded-xl px-3 py-2.5 text-xs text-inkSub focus:outline-none focus:border-accent">
-          <button onclick="addTodo()" class="bg-ink text-white text-xs font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity whitespace-nowrap">追加</button>
+      <!-- 新規タスク追加 -->
+      <div class="bg-surface border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="new-todo-input" onkeydown="if(event.key==='Enter') addTodo()" placeholder="新しいタスクを入力..." class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-accent">
+          <div class="flex items-center gap-2">
+            <input type="date" id="new-todo-date" class="bg-canvas border border-line rounded-xl px-3 py-2.5 text-xs text-inkSub focus:outline-none focus:border-accent">
+            <button onclick="addTodo()" class="bg-ink text-white text-xs font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity whitespace-nowrap">追加</button>
+          </div>
         </div>
       </div>
 
-      <!-- タスクリスト -->
+      <!-- タスク一覧 -->
       <div id="todos-container" class="space-y-2.5"></div>
     </section>
 
-    <!-- ==================== 4. 指針・管理 ==================== -->
+    <!-- ==================== 4. 指針・管理（設定） ==================== -->
     <section id="view-settings" class="hidden space-y-6">
       <div class="border-b border-line pb-4">
         <h1 class="text-xl font-normal tracking-tight text-ink">指針・管理</h1>
-        <p class="text-xs text-inkMuted mt-1">生き方の指針、習慣トラッカー、クラウド同期、アプリの更新ができます。</p>
+        <p class="text-xs text-inkMuted mt-1">生き方の指針、30日習慣、クラウド同期の管理ができます。</p>
       </div>
 
-      <!-- クラウド同期ステータス -->
-      <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <!-- Googleログイン & クラウド同期 -->
+      <div class="bg-surface border border-line rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 class="text-sm font-medium text-ink flex items-center gap-2">
-            <i data-lucide="cloud" class="w-4 h-4 text-accent"></i>
-            <span>Googleクラウド同期</span>
-          </h2>
-          <p id="auth-status-text" class="text-xs text-inkMuted mt-1">未ログイン（この端末にのみ保存）</p>
+          <h2 class="text-sm font-medium text-ink">クラウド同期（Google）</h2>
+          <p id="auth-status-text" class="text-xs text-inkMuted mt-0.5">読み込み中...</p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-google-login" onclick="signInWithGoogle()" class="bg-ink text-white text-xs font-medium px-4 py-2 rounded-xl hover:opacity-90 transition-opacity">Googleでログイン</button>
-          <button id="btn-google-logout" onclick="signOutGoogle()" class="hidden border border-line bg-canvas text-inkSub text-xs font-medium px-4 py-2 rounded-xl hover:text-ink transition-colors">ログアウト</button>
+          <button id="btn-google-login" onclick="window.signInWithGoogle()" class="bg-ink text-white text-xs font-medium px-4 py-2 rounded-xl hover:opacity-90 transition-opacity">Googleでログイン</button>
+          <button id="btn-google-logout" onclick="window.signOutGoogle()" class="hidden border border-line bg-canvas text-ink text-xs font-medium px-4 py-2 rounded-xl hover:bg-surfaceSub transition-colors">ログアウト</button>
         </div>
       </div>
 
       <!-- 生き方の指針 編集 -->
-      <div class="bg-surface border border-line rounded-2xl p-5 space-y-3">
+      <div class="bg-surface border border-line rounded-2xl p-6 space-y-4">
         <h2 class="text-sm font-medium text-ink">生き方の指針（ホーム画面に表示）</h2>
         <textarea id="philosophy-input" rows="4" class="w-full bg-canvas border border-line rounded-xl p-3.5 text-sm text-ink leading-relaxed focus:outline-none focus:border-accent"></textarea>
         <div class="flex justify-end">
@@ -246,34 +252,24 @@
       </div>
 
       <!-- 30日習慣の管理 -->
-      <div class="bg-surface border border-line rounded-2xl p-5 space-y-3">
-        <h2 class="text-sm font-medium text-ink">30日習慣の管理</h2>
+      <div class="bg-surface border border-line rounded-2xl p-6 space-y-4">
+        <h2 class="text-sm font-medium text-ink">新しい30日習慣を追加</h2>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="new-habit-title" placeholder="例：朝10分だけ読書する" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-accent">
+          <input type="text" id="new-habit-title" onkeydown="if(event.key==='Enter') addHabit()" placeholder="例：朝10分だけ読書する" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-accent">
           <button onclick="addHabit()" class="bg-ink text-white text-xs font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity whitespace-nowrap">追加</button>
         </div>
         <div id="settings-habits-list" class="pt-2 space-y-2"></div>
       </div>
 
-      <!-- バックアップ & アプリ更新 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-medium text-ink">データのバックアップ</h2>
-            <p class="text-xs text-inkMuted mt-0.5">すべてのデータをJSON形式で書き出します。</p>
-          </div>
-          <button onclick="exportData()" class="self-start border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors">JSON書き出し</button>
+      <!-- バックアップ & 更新 -->
+      <div class="bg-surface border border-line rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-medium text-ink">バックアップ & アプリ更新</h2>
+          <p class="text-xs text-inkMuted mt-0.5">JSON書き出しや、キャッシュを消して最新版へ更新できます。</p>
         </div>
-
-        <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-medium text-ink">アプリの更新</h2>
-            <p class="text-xs text-inkMuted mt-0.5">キャッシュを消去して最新版に更新します。</p>
-          </div>
-          <button onclick="forceAppUpdate()" class="self-start border border-accent/50 bg-accentSoft text-accentInk hover:opacity-90 text-xs font-medium px-4 py-2 rounded-xl transition-opacity flex items-center gap-1.5">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>最新版に更新</span>
-          </button>
+        <div class="flex items-center gap-2">
+          <button onclick="forceAppUpdate()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors">最新版に更新</button>
+          <button onclick="exportData()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors">JSON書き出し</button>
         </div>
       </div>
     </section>
@@ -300,18 +296,32 @@
     </button>
   </nav>
 
-  <!-- ==================== 統合ワークスペース（全画面・閲覧＆編集＆タブ） ==================== -->
-  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-surface flex flex-col">
-    <!-- 複数メモのタブバー -->
-    <div id="detail-tabs-bar" class="hidden flex items-center gap-1 px-3 pt-2 pb-1 bg-canvas border-b border-line overflow-x-auto no-scrollbar shrink-0"></div>
+  <!-- 複数選択時の一括操作バー -->
+  <div id="bulk-action-bar" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-ink text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3 max-w-[92vw]">
+    <span id="bulk-count-label" class="text-xs font-medium whitespace-nowrap">0件選択中</span>
+    <div class="h-4 w-px bg-white/20"></div>
+    <button onclick="bulkTogglePin()" class="flex items-center gap-1 text-xs hover:text-accentSoft transition-colors whitespace-nowrap">
+      <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+      <span>ピン切替</span>
+    </button>
+    <button onclick="bulkDeleteNotes()" class="flex items-center gap-1 text-xs text-red-300 hover:text-red-200 transition-colors whitespace-nowrap">
+      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      <span>削除</span>
+    </button>
+    <button onclick="toggleSelectMode()" class="ml-1 text-xs text-white/70 hover:text-white whitespace-nowrap">完了</button>
+  </div>
 
-    <!-- ヘッダー -->
-    <div class="px-4 md:px-6 h-13 py-2.5 border-b border-line flex items-center justify-between gap-2 bg-surface shrink-0">
-      <div class="flex items-center gap-2 min-w-0">
-        <button onclick="closeWorkspace()" class="p-1.5 -ml-1.5 rounded-lg text-inkSub hover:bg-surfaceSub hover:text-ink transition-colors" title="閉じる">
+  <!-- ==================== 閲覧・編集統合 全画面ワークスペース ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-surface flex flex-col">
+    <!-- 上部タブバー -->
+    <div id="detail-tabs-bar" class="hidden flex items-center gap-1 px-3 pt-2 bg-canvas border-b border-line overflow-x-auto no-scrollbar shrink-0"></div>
+
+    <!-- ワークスペースヘッダー -->
+    <div class="px-4 py-2.5 border-b border-line flex items-center justify-between gap-2 bg-surface shrink-0">
+      <div class="flex items-center gap-2">
+        <button onclick="closeWorkspace()" class="p-1.5 rounded-lg hover:bg-surfaceSub text-inkSub">
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
-        <!-- 種別切り替え -->
         <div class="flex items-center gap-0.5 bg-surfaceSub p-0.5 rounded-lg">
           <button onclick="setWorkspaceType('diary')" id="ws-type-diary" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">日記</button>
           <button onclick="setWorkspaceType('idea')" id="ws-type-idea" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">リーフ</button>
@@ -319,50 +329,40 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="detail-pin-btn" class="p-1.5 rounded-lg hover:bg-surfaceSub text-inkMuted transition-colors" title="ピン留め">
+      <div class="flex items-center gap-1.5">
+        <span id="ws-save-status" class="text-[10px] text-inkMuted hidden sm:inline mr-1">保存済み</span>
+        <button id="detail-pin-btn" class="p-1.5 rounded-lg hover:bg-surfaceSub text-inkMuted" title="ピン留め">
           <i data-lucide="pin" class="w-4 h-4"></i>
         </button>
-        <button onclick="toggleWorkspaceMode()" id="ws-mode-toggle" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-line bg-canvas hover:bg-surfaceSub text-ink transition-colors">
-          表示
-        </button>
+        <button onclick="toggleWorkspaceMode()" id="ws-mode-toggle" class="px-3 py-1.5 rounded-full text-xs font-medium bg-ink text-white hover:opacity-90 transition-opacity">表示</button>
       </div>
     </div>
 
-    <!-- メイン本文エリア -->
-    <div class="flex-1 overflow-y-auto px-5 md:px-8 py-6">
-      <div class="max-w-3xl mx-auto space-y-4">
-        <div class="flex items-center justify-between gap-3">
-          <input type="date" id="ws-date" onchange="autoSaveWorkspace()" class="text-xs text-inkSub bg-transparent border border-line rounded-lg px-2.5 py-1 focus:outline-none focus:border-accent">
-          <span id="ws-save-status" class="text-[11px] text-inkMuted"></span>
-        </div>
-
+    <!-- 本文エリア（スクロール可能） -->
+    <div class="flex-1 overflow-y-auto px-4 md:px-8 py-6">
+      <div class="max-w-3xl mx-auto">
         <!-- 編集モード -->
         <div id="ws-edit-area" class="space-y-4">
-          <input type="text" id="ws-title" oninput="autoSaveWorkspace()" placeholder="タイトル（リーフは空欄でもOK）" class="w-full text-xl md:text-2xl font-medium text-ink placeholder:text-inkMuted/60 focus:outline-none bg-transparent">
-
-          <!-- リーフ専用のGoogleドライブ/論文リンク欄 -->
-          <div id="ws-link-wrap" class="hidden">
-            <div class="flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-2">
-              <i data-lucide="link-2" class="w-3.5 h-3.5 text-inkMuted shrink-0"></i>
-              <input type="url" id="ws-link-url" oninput="autoSaveWorkspace()" placeholder="リンク先（Googleドライブの論文PDFや参考URLなど）" class="flex-1 text-xs bg-transparent text-ink placeholder:text-inkMuted focus:outline-none">
-            </div>
+          <div class="flex items-center justify-between gap-3">
+            <input type="date" id="ws-date" onchange="autoSaveWorkspace()" class="text-xs text-inkSub bg-canvas border border-line rounded-lg px-2.5 py-1.5 focus:outline-none">
           </div>
-
-          <textarea id="ws-body" oninput="autoSaveWorkspace()" rows="14" placeholder="自由に書き留める...&#10;&#10;• 本文に #論文 #読書 のように書くと自動でタグになります&#10;• [[別メモのタイトル]] でリンクできます&#10;• **太字** / ## 見出し / - [ ] タスク も使えます" class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/60 focus:outline-none bg-transparent resize-none"></textarea>
-
+          <input type="text" id="ws-title" oninput="autoSaveWorkspace()" placeholder="タイトル（空欄でもOK）" class="w-full text-xl md:text-2xl font-medium text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent">
+          <!-- リーフ専用：Googleドライブ / 論文リンク欄 -->
+          <div id="ws-link-wrap" class="hidden">
+            <input type="url" id="ws-link-url" oninput="autoSaveWorkspace()" placeholder="Googleドライブ・論文URL（任意）" class="w-full text-xs bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-ink placeholder:text-inkMuted focus:outline-none focus:border-accent">
+          </div>
+          <textarea id="ws-body" oninput="autoSaveWorkspace()" rows="14" placeholder="ここに自由に書き留める...（#タグ で自動タグ付け / [[タイトル]] でリンク）" class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent resize-none"></textarea>
           <div id="ws-images-preview" class="grid grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- リッチ表示（プレビュー）モード -->
+        <!-- プレビュー（リッチ表示）モード -->
         <div id="ws-preview-area" class="hidden space-y-5">
           <h2 id="ws-preview-title" class="text-xl md:text-2xl font-medium text-ink leading-snug"></h2>
           <div id="ws-preview-link"></div>
           <div id="ws-preview-images" class="space-y-3"></div>
           <div id="ws-preview-body" class="text-sm md:text-base leading-relaxed text-ink space-y-2"></div>
-          <!-- バックリンク -->
           <div id="ws-backlinks-wrap" class="hidden pt-6 border-t border-line space-y-2">
-            <p class="text-[11px] font-medium text-inkMuted tracking-wider uppercase">このメモを参照しているメモ</p>
+            <p class="text-[11px] font-medium text-inkMuted tracking-wider uppercase">このメモへのリンク</p>
             <div id="ws-backlinks-list" class="flex flex-wrap gap-2"></div>
           </div>
         </div>
@@ -546,6 +546,10 @@
     let notesDisplayMode = 'gallery';
     let calendarMonth = new Date();
     let currentSerendipityId = null;
+
+    // 複数選択モード状態
+    let selectMode = false;
+    let selectedNoteIds = new Set();
 
     // ワークスペース状態
     let openTabs = [];
@@ -780,6 +784,76 @@
       renderNotes();
     }
 
+    function toggleSelectMode() {
+      selectMode = !selectMode;
+      selectedNoteIds.clear();
+      updateBulkBar();
+      renderNotes();
+    }
+
+    function handleNoteClick(noteId) {
+      if (selectMode) {
+        if (selectedNoteIds.has(noteId)) selectedNoteIds.delete(noteId);
+        else selectedNoteIds.add(noteId);
+        updateBulkBar();
+        renderNotes();
+      } else {
+        openWorkspace(noteId, 'preview');
+      }
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulk-action-bar');
+      const btn = document.getElementById('btn-select-mode');
+      const label = document.getElementById('bulk-count-label');
+      if (btn) {
+        btn.textContent = selectMode ? 'キャンセル' : '選択';
+        btn.className = selectMode
+          ? 'px-3 py-1.5 rounded-xl text-xs font-medium border border-accent bg-accentSoft text-accentInk transition-colors'
+          : 'px-3 py-1.5 rounded-xl text-xs font-medium border border-line bg-surface text-inkSub hover:text-ink transition-colors';
+      }
+      if (!bar) return;
+      if (selectMode) {
+        bar.classList.remove('hidden');
+        if (label) label.textContent = `${selectedNoteIds.size}件選択中`;
+      } else {
+        bar.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function bulkTogglePin() {
+      if (selectedNoteIds.size === 0) {
+        showToast('メモを選択してください');
+        return;
+      }
+      const targets = state.notes.filter(n => selectedNoteIds.has(n.id));
+      const allPinned = targets.every(n => n.pinned);
+      targets.forEach(n => { n.pinned = !allPinned; });
+      saveData();
+      showToast(allPinned ? 'ピン留めを解除しました' : 'ピン留めしました');
+      selectMode = false;
+      selectedNoteIds.clear();
+      updateBulkBar();
+      renderNotes();
+    }
+
+    function bulkDeleteNotes() {
+      if (selectedNoteIds.size === 0) {
+        showToast('メモを選択してください');
+        return;
+      }
+      const count = selectedNoteIds.size;
+      state.notes = state.notes.filter(n => !selectedNoteIds.has(n.id));
+      openTabs = openTabs.filter(t => !selectedNoteIds.has(t));
+      saveData();
+      showToast(`${count}件のメモを削除しました`);
+      selectMode = false;
+      selectedNoteIds.clear();
+      updateBulkBar();
+      renderNotes();
+    }
+
     function renderNotes() {
       ['all', 'diary', 'idea', 'article'].forEach(t => {
         const btn = document.getElementById(`filter-${t}`);
@@ -823,8 +897,11 @@
       if (notesDisplayMode === 'list') {
         container.innerHTML = `
           <div class="bg-surface border border-line rounded-2xl divide-y divide-line overflow-hidden">
-            ${filtered.map(n => `
-              <div onclick="openWorkspace('${n.id}', 'preview')" class="p-4 hover:bg-canvas/70 cursor-pointer flex items-center justify-between gap-4 transition-colors">
+            ${filtered.map(n => {
+              const isSelected = selectedNoteIds.has(n.id);
+              return `
+              <div onclick="handleNoteClick('${n.id}')" class="p-4 cursor-pointer flex items-center justify-between gap-3 transition-colors ${isSelected ? 'bg-accentSoft/60' : 'hover:bg-canvas/70'}">
+                ${selectMode ? `<div class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${isSelected ? 'bg-accent border-accent text-white' : 'border-inkMuted/60 bg-surface'}">${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}</div>` : ''}
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 mb-1">
                     <span class="text-[11px] text-inkMuted font-mono">${n.date || ''}</span>
@@ -835,17 +912,21 @@
                 </div>
                 ${n.images && n.images.length ? `<img src="${n.images[0]}" class="w-12 h-12 rounded-lg object-cover border border-line shrink-0">` : ''}
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `;
       } else {
         container.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            ${filtered.map(n => `
-              <div onclick="openWorkspace('${n.id}', 'preview')" class="bg-surface border border-line rounded-2xl overflow-hidden cursor-pointer hover:border-accent/60 transition-all flex flex-col">
+            ${filtered.map(n => {
+              const isSelected = selectedNoteIds.has(n.id);
+              return `
+              <div onclick="handleNoteClick('${n.id}')" class="relative bg-surface border rounded-2xl overflow-hidden cursor-pointer transition-all flex flex-col ${isSelected ? 'border-accent ring-2 ring-accent/30' : 'border-line hover:border-accent/60'}">
+                ${selectMode ? `<div class="absolute top-2.5 right-2.5 z-10 w-5 h-5 rounded-md border flex items-center justify-center shadow-sm ${isSelected ? 'bg-accent border-accent text-white' : 'border-inkMuted/60 bg-surface/90'}">${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}</div>` : ''}
                 ${n.images && n.images.length
                   ? `<img src="${n.images[0]}" class="w-full h-36 object-cover border-b border-line">`
-                  : `<div class="w-full h-14 bg-canvas/70 border-b border-line flex items-center justify-between px-4 text-[11px] text-inkMuted"><span>${labelOfType(n.type)}</span>${n.pinned ? `<i data-lucide="pin" class="w-3 h-3 text-accent"></i>` : ''}</div>`
+                  : `<div class="w-full h-14 bg-canvas/70 border-b border-line flex items-center justify-between px-4 text-[11px] text-inkMuted"><span>${labelOfType(n.type)}</span>${n.pinned && !selectMode ? `<i data-lucide="pin" class="w-3 h-3 text-accent"></i>` : ''}</div>`
                 }
                 <div class="p-4 flex-1 flex flex-col justify-between space-y-2">
                   <div>
@@ -858,7 +939,8 @@
                   </div>
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         `;
       }
@@ -976,10 +1058,14 @@
           else if (t.dueDate === todayStr) badgeClass = 'bg-accentSoft text-accentInk border-accent/50';
         }
         return `
-          <div class="bg-surface border border-line rounded-2xl p-3.5 flex items-center gap-3">
-            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="w-4 h-4 rounded accent-accent shrink-0 cursor-pointer">
-            <input type="text" value="${escapeHtml(t.text)}" onblur="updateTodoText('${t.id}', this.value)" onkeydown="if(event.key==='Enter') this.blur()" class="flex-1 text-sm bg-transparent focus:outline-none focus:border-b focus:border-accent ${t.done ? 'line-through text-inkMuted' : 'text-ink'}">
-            <input type="date" value="${t.dueDate || ''}" onchange="updateTodoDate('${t.id}', this.value)" class="text-[11px] border rounded-lg px-2 py-1 focus:outline-none ${badgeClass}">
+          <div class="bg-surface border border-line rounded-2xl p-3.5 flex items-start gap-3">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="w-4 h-4 mt-1 rounded accent-accent shrink-0 cursor-pointer">
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <input type="text" value="${escapeHtml(t.text)}" onblur="updateTodoText('${t.id}', this.value)" onkeydown="if(event.key==='Enter') this.blur()" class="w-full text-sm bg-transparent focus:outline-none focus:border-b focus:border-accent ${t.done ? 'line-through text-inkMuted' : 'text-ink'}">
+              <div>
+                <input type="date" value="${t.dueDate || ''}" onchange="updateTodoDate('${t.id}', this.value)" class="text-[11px] border rounded-lg px-2 py-0.5 focus:outline-none ${badgeClass}">
+              </div>
+            </div>
             <button onclick="deleteTodo('${t.id}')" class="p-1.5 text-inkMuted hover:text-red-500 transition-colors shrink-0">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
