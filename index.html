@@ -4,11 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Folio — Notes & Life Record</title>
+  <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#F4EFEA">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon.png">
-  <link rel="apple-touch-icon" href="apple_touch_icon.png">
-
+  <link rel="apple-touch-icon" href="./apple_touch_icon.png">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts -->
@@ -17,11 +15,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500;600&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Firebase Compat SDK -->
+  <!-- Firebase (Compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
   <script>
     tailwind.config = {
       theme: {
@@ -29,13 +26,13 @@
           fontFamily: { sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'] },
           colors: {
             canvas: '#F4EFEA',
-            surface: '#FCF9F6',
-            surfaceSub: '#EAE2D8',
-            ink: '#3B322A',
-            inkSub: '#6E6155',
-            inkMuted: '#998B7D',
+            surface: '#FCF9F5',
+            surfaceSub: '#EAE1D6',
+            ink: '#3C322A',
+            inkSub: '#6E6053',
+            inkMuted: '#9B8C7E',
             line: '#DDD2C5',
-            accent: '#5C4A3B',
+            accent: '#7A5E46',
           }
         }
       }
@@ -44,89 +41,88 @@
   <style>
     body {
       background-color: #F4EFEA;
-      color: #3B322A;
+      color: #3C322A;
       -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #CFC2B3; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb { background: #CBBCAE; border-radius: 3px; }
     .glass-nav {
       background: rgba(244, 239, 234, 0.9);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
     }
-    .habit-dot { transition: all 0.18s ease; }
+    .habit-dot { transition: all 0.2s ease; }
     .habit-dot:active { transform: scale(0.85); }
-    #mm-fs-viewport { touch-action: none; }
+    .mm-node-card { transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+    .mm-node-card.selected {
+      border-color: #7A5E46;
+      box-shadow: 0 0 0 2px rgba(122, 94, 70, 0.25);
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans selection:bg-surfaceSub selection:text-ink pb-20 md:pb-8">
+<body class="min-h-screen flex flex-col font-sans pb-24 md:pb-8">
 
   <!-- ==================== 起動時ログイン画面 ==================== -->
-  <div id="auth-overlay" class="fixed inset-0 z-[100] bg-canvas flex items-center justify-center p-4">
-    <div class="bg-surface border border-line rounded-3xl p-8 w-full max-w-sm shadow-xl text-center space-y-6">
-      <div class="flex flex-col items-center gap-3">
-        <img src="icon.png" alt="Folio" class="w-16 h-16 rounded-2xl border border-line shadow-sm" onerror="this.style.display='none'">
-        <div>
-          <h1 class="text-xl font-medium tracking-tight text-ink">Folio</h1>
-          <p class="text-xs text-inkMuted mt-1">日常・リーフ・タスク・習慣を静かに蓄える</p>
-        </div>
+  <div id="auth-overlay" class="fixed inset-0 z-[80] bg-canvas flex items-center justify-center p-6">
+    <div class="w-full max-w-sm bg-surface border border-line rounded-3xl p-8 shadow-sm text-center space-y-6">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-ink text-surface flex items-center justify-center text-2xl font-medium shadow-sm">F</div>
+      <div class="space-y-1.5">
+        <h1 class="text-xl font-medium tracking-tight text-ink">Folio</h1>
+        <p class="text-xs text-inkSub leading-relaxed">日常の記録、リーフ、習慣を静かに蓄える<br>プライベートノート</p>
       </div>
-      <div id="auth-status-msg" class="text-xs text-inkSub min-h-[1rem]"></div>
-      <div class="space-y-2.5">
-        <button onclick="signInWithGoogle()" class="w-full bg-ink hover:bg-accent text-white text-xs font-medium py-3 rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm">
+      <div class="space-y-2.5 pt-2">
+        <button onclick="signInWithGoogle()" class="w-full bg-ink hover:bg-accent text-white text-sm font-medium py-3 rounded-2xl transition-colors flex items-center justify-center gap-2 shadow-sm">
           <i data-lucide="log-in" class="w-4 h-4"></i>
-          <span>Googleでログイン（クラウド同期）</span>
+          <span>Googleでログイン</span>
         </button>
-        <button onclick="continueLocalMode()" class="w-full bg-canvas hover:bg-surfaceSub border border-line text-inkSub text-xs font-medium py-3 rounded-xl transition-colors">
+        <button onclick="continueLocalMode()" class="w-full bg-canvas hover:bg-surfaceSub border border-line text-inkSub text-xs font-medium py-2.5 rounded-2xl transition-colors">
           このまま使う（ローカル保存）
         </button>
       </div>
+      <p id="auth-error-msg" class="text-[11px] text-red-600 hidden"></p>
     </div>
   </div>
 
-  <!-- ==================== トップヘッダー ==================== -->
+  <!-- トップヘッダー -->
   <header class="sticky top-0 z-30 glass-nav border-b border-line/80 px-4 md:px-8 h-14 flex items-center justify-between">
     <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('home')">
-      <img src="icon.png" alt="Folio" class="w-7 h-7 rounded-lg border border-line object-cover" onerror="this.style.display='none'">
+      <div class="w-7 h-7 rounded-lg bg-ink text-surface flex items-center justify-center text-xs font-medium">F</div>
       <span class="font-medium tracking-tight text-sm md:text-base text-ink">Folio</span>
-      <span id="sync-indicator" class="w-2 h-2 rounded-full bg-inkMuted/40" title="ローカルモード"></span>
     </div>
 
-    <nav class="hidden md:flex items-center gap-1 bg-surfaceSub/80 p-1 rounded-xl border border-line/50">
-      <button onclick="switchView('home')" id="nav-pc-home" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">ホーム</button>
-      <button onclick="switchView('notes')" id="nav-pc-notes" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">メモ</button>
-      <button onclick="switchView('tasks')" id="nav-pc-tasks" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">タスク</button>
-      <button onclick="switchView('settings')" id="nav-pc-settings" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all">指針・管理</button>
+    <nav class="hidden md:flex items-center gap-1 bg-surfaceSub/70 p-1 rounded-xl border border-line/50">
+      <button onclick="switchView('home')" id="nav-pc-home" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">ホーム</button>
+      <button onclick="switchView('notes')" id="nav-pc-notes" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">メモ</button>
+      <button onclick="switchView('settings')" id="nav-pc-settings" class="px-4 py-1.5 rounded-lg text-xs font-medium transition-all">指針・管理</button>
     </nav>
 
     <div class="flex items-center gap-2">
-      <button onclick="openEditor()" class="flex items-center gap-1.5 bg-ink hover:bg-accent text-white text-xs font-medium px-3.5 py-2 rounded-full transition-colors shadow-sm">
+      <button onclick="createAndOpenNote()" class="flex items-center gap-1.5 bg-ink hover:bg-accent text-white text-xs font-medium px-3.5 py-2 rounded-full transition-colors shadow-sm">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>書く</span>
       </button>
     </div>
   </header>
 
-  <!-- ==================== メインコンテンツ ==================== -->
+  <!-- メインコンテンツ -->
   <main class="flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 pt-6 md:pt-8">
 
-    <!-- 1. ホーム -->
+    <!-- ==================== 1. ホーム ==================== -->
     <section id="view-home" class="space-y-7">
       <div class="flex items-end justify-between border-b border-line pb-4">
         <div>
-          <p id="today-date-label" class="text-xs text-inkMuted tracking-wider uppercase mb-1"></p>
+          <p id="today-date-label" class="text-xs text-inkMuted tracking-wider mb-1"></p>
           <h1 class="text-xl md:text-2xl font-normal tracking-tight text-ink">今日のしおり</h1>
         </div>
-        <button onclick="refreshSerendipity()" class="text-xs text-inkSub hover:text-ink flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-surfaceSub transition-colors">
+        <button onclick="refreshSerendipity()" class="text-xs text-inkSub hover:text-ink flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-surfaceSub transition-colors">
           <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
           <span>めくる</span>
         </button>
       </div>
 
       <!-- 生き方の指針 -->
-      <div class="bg-surface border border-line rounded-2xl p-6 md:p-7 shadow-[0_2px_10px_rgba(59,50,42,0.03)]">
+      <div class="bg-surface border border-line rounded-2xl p-6 shadow-sm">
         <div class="flex items-center gap-2 text-[11px] font-medium text-inkMuted tracking-widest uppercase mb-3">
           <i data-lucide="compass" class="w-3.5 h-3.5"></i>
           <span>生き方の指針</span>
@@ -134,23 +130,30 @@
         <p id="philosophy-display" class="text-sm md:text-base leading-relaxed text-ink font-light whitespace-pre-wrap"></p>
       </div>
 
-      <!-- ピン留めメモ -->
-      <div id="pinned-section" class="hidden space-y-3">
-        <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
-          <i data-lucide="pin" class="w-3.5 h-3.5"></i>
-          <span>ピン留め</span>
-        </h2>
-        <div id="pinned-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      <!-- タスク（Todo） -->
+      <div class="bg-surface border border-line rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
+            <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+            <span>タスク</span>
+          </h2>
+          <span id="todo-count-label" class="text-[11px] text-inkMuted"></span>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="new-todo-input" onkeydown="if(event.key==='Enter') addTodo()" placeholder="やることを追加..." class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-accent">
+          <button onclick="addTodo()" class="bg-ink hover:bg-accent text-white text-xs font-medium px-4 py-2 rounded-xl transition-colors">追加</button>
+        </div>
+        <div id="todos-container" class="space-y-1.5 pt-1"></div>
       </div>
 
-      <!-- 30日ハビットトラッカー -->
+      <!-- 30日の習慣トラッカー -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-xs font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
             <i data-lucide="circle-dot" class="w-3.5 h-3.5"></i>
             <span>30日の習慣トラッカー</span>
           </h2>
-          <button onclick="switchView('settings')" class="text-xs text-inkSub hover:text-ink transition-colors">追加・管理 →</button>
+          <button onclick="switchView('settings')" class="text-xs text-inkSub hover:text-ink">追加・管理 →</button>
         </div>
         <div id="habits-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
@@ -158,22 +161,19 @@
       <!-- 過去の今日 & セレンディピティ -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-[11px] font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
-              <i data-lucide="history" class="w-3.5 h-3.5"></i>
-              <span>過去の今日（10年日記）</span>
-            </span>
+          <div class="flex items-center gap-1.5 text-[11px] font-medium text-inkMuted tracking-widest uppercase mb-3">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+            <span>過去の今日（10年日記）</span>
           </div>
           <div id="on-this-day-container" class="flex-1 flex flex-col justify-center"></div>
         </div>
-
         <div class="bg-surface border border-line rounded-2xl p-5 flex flex-col">
           <div class="flex items-center justify-between mb-3">
             <span class="text-[11px] font-medium text-inkMuted tracking-widest uppercase flex items-center gap-1.5">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              <span>ふとした気づき</span>
+              <span>ふとしたリーフ</span>
             </span>
-            <button onclick="refreshSerendipity()" class="text-inkMuted hover:text-ink transition-colors" title="別のメモを表示">
+            <button onclick="refreshSerendipity()" class="text-inkMuted hover:text-ink" title="別のメモを表示">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -182,312 +182,210 @@
       </div>
     </section>
 
-    <!-- 2. メモ一覧 -->
+    <!-- ==================== 2. メモ一覧 ==================== -->
     <section id="view-notes" class="hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
         <div class="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
-          <button onclick="setFilterType('all')" id="filter-all" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">すべて</button>
-          <button onclick="setFilterType('diary')" id="filter-diary" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">日記</button>
-          <button onclick="setFilterType('idea')" id="filter-idea" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">リーフ</button>
-          <button onclick="setFilterType('article')" id="filter-article" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors">記事</button>
+          <button onclick="setFilterType('all')" id="filter-all" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">すべて</button>
+          <button onclick="setFilterType('diary')" id="filter-diary" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">日記</button>
+          <button onclick="setFilterType('idea')" id="filter-idea" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">リーフ</button>
+          <button onclick="setFilterType('article')" id="filter-article" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">記事</button>
         </div>
 
         <div class="flex items-center gap-1 bg-surfaceSub p-1 rounded-xl self-start sm:self-auto border border-line/60">
-          <button onclick="setNotesDisplayMode('list')" id="mode-list" class="p-1.5 rounded-lg transition-all" title="リスト表示"><i data-lucide="list" class="w-4 h-4"></i></button>
-          <button onclick="setNotesDisplayMode('gallery')" id="mode-gallery" class="p-1.5 rounded-lg transition-all" title="カード表示"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
-          <button onclick="setNotesDisplayMode('calendar')" id="mode-calendar" class="p-1.5 rounded-lg transition-all" title="カレンダー表示"><i data-lucide="calendar" class="w-4 h-4"></i></button>
+          <button onclick="setNotesDisplayMode('list')" id="mode-list" class="p-1.5 rounded-lg" title="リスト表示"><i data-lucide="list" class="w-4 h-4"></i></button>
+          <button onclick="setNotesDisplayMode('gallery')" id="mode-gallery" class="p-1.5 rounded-lg" title="カード表示"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+          <button onclick="setNotesDisplayMode('calendar')" id="mode-calendar" class="p-1.5 rounded-lg" title="カレンダー表示"><i data-lucide="calendar" class="w-4 h-4"></i></button>
         </div>
       </div>
 
-      <!-- 検索バー -->
-      <div class="space-y-2.5">
-        <div class="relative">
-          <i data-lucide="search" class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="search-input" oninput="renderNotes()" placeholder="キーワードやタグで探す..." class="w-full bg-surface border border-line rounded-xl pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-inkSub transition-colors">
-        </div>
-        <!-- タグ絞り込みピル -->
-        <div id="tag-pills-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-inkMuted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="search-input" oninput="renderNotes()" placeholder="キーワードやタグで探す..." class="w-full bg-surface border border-line rounded-xl pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-inkMuted focus:outline-none focus:border-accent">
       </div>
+
+      <!-- タグ絞り込みピル -->
+      <div id="tag-pills-bar" class="hidden flex items-center gap-1.5 overflow-x-auto pb-1"></div>
 
       <div id="notes-container"></div>
     </section>
 
-    <!-- 3. タスク管理 -->
-    <section id="view-tasks" class="hidden space-y-6">
-      <div class="flex items-center justify-between border-b border-line pb-4">
+    <!-- ==================== 3. 指針・管理 ==================== -->
+    <section id="view-settings" class="hidden space-y-6">
+      <div class="border-b border-line pb-4 flex items-center justify-between">
         <div>
-          <h1 class="text-xl font-normal tracking-tight text-ink">タスク</h1>
-          <p class="text-xs text-inkMuted mt-0.5">シンプルに今日のやることを片付ける</p>
+          <h1 class="text-xl font-normal tracking-tight text-ink">指針・管理</h1>
+          <p id="sync-status-label" class="text-xs text-inkMuted mt-1"></p>
         </div>
-        <button onclick="clearCompletedTasks()" class="text-xs text-inkSub hover:text-ink px-3 py-1.5 rounded-xl border border-line bg-surface hover:bg-surfaceSub transition-colors">
-          完了済みを削除
-        </button>
+        <button id="auth-action-btn" onclick="handleAuthAction()" class="text-xs border border-line bg-surface hover:bg-surfaceSub text-ink px-3.5 py-2 rounded-xl transition-colors"></button>
       </div>
 
-      <div class="bg-surface border border-line rounded-2xl p-4 flex flex-col sm:flex-row gap-2">
-        <input type="text" id="new-task-title" placeholder="新しいタスクを入力..." class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-inkSub" onkeydown="if(event.key==='Enter') addTask()">
-        <input type="date" id="new-task-due" class="bg-canvas border border-line rounded-xl px-3 py-2 text-xs text-inkSub focus:outline-none">
-        <button onclick="addTask()" class="bg-ink hover:bg-accent text-white text-xs font-medium px-5 py-2.5 rounded-xl transition-colors whitespace-nowrap">追加</button>
-      </div>
-
-      <div id="tasks-container" class="space-y-2"></div>
-    </section>
-
-    <!-- 4. 指針・管理 -->
-    <section id="view-settings" class="hidden space-y-7">
-      <div class="border-b border-line pb-4">
-        <h1 class="text-xl font-normal tracking-tight text-ink">指針・管理</h1>
-        <p class="text-xs text-inkMuted mt-1">生き方の指針、30日習慣、クラウド同期、アプリの更新を管理できます。</p>
-      </div>
-
-      <!-- アカウント / クラウド同期 -->
-      <div class="bg-surface border border-line rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-sm font-medium text-ink">アカウント・同期状態</h2>
-          <p id="settings-auth-info" class="text-xs text-inkMuted mt-0.5">確認中...</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="settings-login-btn" onclick="signInWithGoogle()" class="hidden bg-ink text-white text-xs font-medium px-4 py-2 rounded-xl hover:bg-accent">Googleログイン</button>
-          <button id="settings-logout-btn" onclick="signOutUser()" class="hidden border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl">ログアウト</button>
-        </div>
-      </div>
-
-      <!-- 生き方の指針 -->
       <div class="bg-surface border border-line rounded-2xl p-6 space-y-4">
-        <h2 class="text-sm font-medium text-ink">生き方の指針（ホーム画面に表示）</h2>
-        <textarea id="philosophy-input" rows="4" class="w-full bg-canvas border border-line rounded-xl p-3.5 text-sm text-ink leading-relaxed focus:outline-none focus:border-inkSub"></textarea>
+        <h2 class="text-sm font-medium text-ink">生き方の指針</h2>
+        <textarea id="philosophy-input" rows="4" class="w-full bg-canvas border border-line rounded-xl p-3.5 text-sm text-ink leading-relaxed focus:outline-none focus:border-accent"></textarea>
         <div class="flex justify-end">
-          <button onclick="savePhilosophy()" class="bg-ink text-white text-xs font-medium px-4 py-2 rounded-xl hover:bg-accent transition-colors">保存する</button>
+          <button onclick="savePhilosophy()" class="bg-ink text-white text-xs font-medium px-4 py-2 rounded-xl hover:bg-accent">保存する</button>
         </div>
       </div>
 
-      <!-- 30日習慣の管理 -->
       <div class="bg-surface border border-line rounded-2xl p-6 space-y-4">
         <h2 class="text-sm font-medium text-ink">新しい30日習慣を追加</h2>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="new-habit-title" placeholder="例：朝10分だけ読書する" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-inkSub">
-          <button onclick="addHabit()" class="bg-ink text-white text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent transition-colors whitespace-nowrap">追加</button>
+          <input type="text" id="new-habit-title" placeholder="例：朝10分だけ読書する" class="flex-1 bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-accent">
+          <button onclick="addHabit()" class="bg-ink text-white text-xs font-medium px-5 py-2.5 rounded-xl hover:bg-accent">追加</button>
         </div>
         <div id="settings-habits-list" class="pt-2 space-y-2"></div>
       </div>
 
-      <!-- 最新版に更新 -->
       <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between gap-4">
         <div>
           <h2 class="text-sm font-medium text-ink">アプリの更新</h2>
-          <p class="text-xs text-inkMuted mt-0.5">キャッシュを消して最新版の Folio を読み込みます。</p>
+          <p class="text-xs text-inkMuted mt-0.5">再インストールせずにキャッシュを更新して最新機能を反映します。</p>
         </div>
-        <button onclick="updateAppToLatest()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap flex items-center gap-1.5">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-          <span>最新版に更新</span>
-        </button>
+        <button onclick="forceAppUpdate()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl shrink-0">最新版に更新</button>
       </div>
 
-      <!-- バックアップ -->
       <div class="bg-surface border border-line rounded-2xl p-6 flex items-center justify-between gap-4">
         <div>
           <h2 class="text-sm font-medium text-ink">データのバックアップ</h2>
           <p class="text-xs text-inkMuted mt-0.5">すべてのメモ・タスク・習慣をJSON形式で書き出します。</p>
         </div>
-        <button onclick="exportData()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl transition-colors whitespace-nowrap">
-          JSON書き出し
-        </button>
+        <button onclick="exportData()" class="border border-line bg-canvas hover:bg-surfaceSub text-ink text-xs font-medium px-4 py-2 rounded-xl shrink-0">JSON書き出し</button>
       </div>
     </section>
   </main>
 
   <!-- モバイル下部ナビ -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-nav border-t border-line px-4 h-16 flex items-center justify-around">
-    <button onclick="switchView('home')" id="nav-mb-home" class="flex flex-col items-center gap-1 text-inkMuted">
-      <i data-lucide="compass" class="w-5 h-5"></i>
-      <span class="text-[10px]">ホーム</span>
-    </button>
-    <button onclick="switchView('notes')" id="nav-mb-notes" class="flex flex-col items-center gap-1 text-inkMuted">
-      <i data-lucide="book-open" class="w-5 h-5"></i>
-      <span class="text-[10px]">メモ</span>
-    </button>
-    <button onclick="switchView('tasks')" id="nav-mb-tasks" class="flex flex-col items-center gap-1 text-inkMuted">
-      <i data-lucide="check-square" class="w-5 h-5"></i>
-      <span class="text-[10px]">タスク</span>
-    </button>
-    <button onclick="switchView('settings')" id="nav-mb-settings" class="flex flex-col items-center gap-1 text-inkMuted">
-      <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
-      <span class="text-[10px]">管理</span>
-    </button>
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-nav border-t border-line px-6 h-16 flex items-center justify-around">
+    <button onclick="switchView('home')" id="nav-mb-home" class="flex flex-col items-center gap-1 text-inkMuted"><i data-lucide="compass" class="w-5 h-5"></i><span class="text-[10px]">ホーム</span></button>
+    <button onclick="switchView('notes')" id="nav-mb-notes" class="flex flex-col items-center gap-1 text-inkMuted"><i data-lucide="book-open" class="w-5 h-5"></i><span class="text-[10px]">メモ</span></button>
+    <button onclick="switchView('settings')" id="nav-mb-settings" class="flex flex-col items-center gap-1 text-inkMuted"><i data-lucide="sliders-horizontal" class="w-5 h-5"></i><span class="text-[10px]">管理</span></button>
   </nav>
 
-  <!-- ==================== エディタモーダル ==================== -->
-  <div id="editor-modal" class="fixed inset-0 z-50 hidden bg-ink/25 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-4">
-    <div class="bg-surface w-full md:max-w-2xl h-[92vh] md:h-auto md:max-h-[88vh] rounded-t-3xl md:rounded-2xl border border-line shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-line flex items-center justify-between bg-canvas/60">
-        <button onclick="closeEditor()" class="text-xs text-inkSub hover:text-ink px-2 py-1">閉じる</button>
-        <div class="flex items-center gap-1 bg-surfaceSub p-0.5 rounded-lg">
-          <button onclick="setEditorType('diary')" id="ed-type-diary" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">日記</button>
-          <button onclick="setEditorType('idea')" id="ed-type-idea" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">リーフ</button>
-          <button onclick="setEditorType('article')" id="ed-type-article" class="px-2.5 py-1 rounded-md text-xs font-medium transition-all">記事</button>
-        </div>
-        <button onclick="saveNote()" class="bg-ink text-white text-xs font-medium px-4 py-1.5 rounded-full hover:bg-accent transition-colors">保存</button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-5 md:p-6 space-y-4">
-        <div class="flex items-center justify-between gap-4">
-          <input type="date" id="ed-date" class="text-xs text-inkSub bg-transparent border border-line rounded-lg px-2.5 py-1 focus:outline-none">
-          <label id="ed-public-toggle-wrap" class="hidden flex items-center gap-2 cursor-pointer text-xs text-inkSub">
-            <input type="checkbox" id="ed-is-public" class="rounded accent-ink">
-            <span>閲覧専用で共有する</span>
-          </label>
-        </div>
-
-        <input type="text" id="ed-title" placeholder="タイトル（リーフは空欄でもOK）" class="w-full text-lg md:text-xl font-medium text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent">
-
-        <!-- リーフ専用：論文・ファイルリンク（Googleドライブ等） -->
-        <div id="ed-link-wrap" class="hidden flex items-center gap-2 bg-canvas border border-line rounded-xl px-3 py-2">
-          <i data-lucide="paperclip" class="w-3.5 h-3.5 text-inkMuted shrink-0"></i>
-          <input type="url" id="ed-link-url" placeholder="ファイル / 論文リンク（Googleドライブ等・任意）" class="w-full text-xs text-ink placeholder:text-inkMuted bg-transparent focus:outline-none">
-        </div>
-
-        <textarea id="ed-body" rows="10" placeholder="ここに今日の出来事や、心が動いたこと、URL、[[別メモのタイトル]] などを自由に書き留める..." class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent resize-none"></textarea>
-
-        <div id="ed-images-preview" class="grid grid-cols-2 gap-3"></div>
-      </div>
-
-      <!-- 書式ツールバー -->
-      <div class="px-4 py-2 border-t border-line bg-canvas/80 flex items-center gap-1 overflow-x-auto">
-        <button type="button" onclick="insertMd('## ')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-inkSub hover:bg-surfaceSub">H</button>
-        <button type="button" onclick="insertMd('**', '**')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-inkSub hover:bg-surfaceSub">B</button>
-        <button type="button" onclick="insertMd('- ')" class="px-2.5 py-1 rounded-lg text-xs text-inkSub hover:bg-surfaceSub">•</button>
-        <button type="button" onclick="insertMd('- [ ] ')" class="px-2.5 py-1 rounded-lg text-xs text-inkSub hover:bg-surfaceSub">☑</button>
-        <button type="button" onclick="insertMd('> ')" class="px-2.5 py-1 rounded-lg text-xs text-inkSub hover:bg-surfaceSub">❝</button>
-        <button type="button" onclick="insertMd('[[', ']]')" class="px-2.5 py-1 rounded-lg text-xs text-inkSub hover:bg-surfaceSub">[[ ]]</button>
-        <div class="flex-1"></div>
-        <label class="cursor-pointer px-2 py-1 text-xs text-inkSub hover:text-ink flex items-center gap-1 shrink-0">
-          <i data-lucide="image-plus" class="w-4 h-4"></i>
-          <input type="file" id="ed-image-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
-        </label>
-      </div>
-
-      <div class="px-5 py-2.5 border-t border-line bg-canvas/50 flex items-center justify-between gap-2">
-        <input type="text" id="ed-tags" placeholder="タグ (カンマ区切り 例: 論文, 読書)" class="text-xs bg-transparent text-ink focus:outline-none flex-1">
-        <button id="ed-delete-btn" onclick="deleteEditingNote()" class="hidden text-xs text-inkMuted hover:text-red-600 transition-colors">削除</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 閲覧モーダル ==================== -->
+  <!-- ==================== 統合ワークスペース（全画面・タブ・即編集＆表示切替） ==================== -->
   <div id="detail-modal" class="fixed inset-0 z-40 hidden bg-surface flex flex-col">
-    <div class="w-full flex-1 flex flex-col overflow-hidden">
-      <!-- 複数メモ行き来用タブバー -->
-      <div id="detail-tabs-bar" class="hidden px-4 md:px-8 pt-2 bg-canvas/80 border-b border-line flex items-center gap-1 overflow-x-auto shrink-0"></div>
-      <div class="px-4 md:px-8 py-3 border-b border-line flex items-center justify-between gap-2 shrink-0">
-        <span id="detail-meta" class="text-xs text-inkMuted truncate"></span>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="detail-pin-btn" onclick="togglePinCurrentDetail()" class="text-xs text-inkSub hover:text-ink px-2 py-1 rounded-lg hover:bg-surfaceSub flex items-center gap-1" title="ピン留め">
-            <i data-lucide="pin" class="w-3.5 h-3.5"></i>
-          </button>
-          <button id="detail-map-toggle" onclick="toggleDetailMapMode()" class="text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub">マップ表示</button>
-          <button id="detail-edit-btn" class="text-xs text-inkSub hover:text-ink px-2.5 py-1 rounded-lg hover:bg-surfaceSub">編集</button>
-          <button onclick="closeDetail()" class="p-1 text-inkMuted hover:text-ink"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <!-- 複数メモのタブバー -->
+    <div id="detail-tabs-bar" class="hidden px-3 pt-2.5 bg-canvas/90 border-b border-line flex items-center gap-1.5 overflow-x-auto shrink-0"></div>
+    <div class="px-4 md:px-5 py-2.5 border-b border-line flex items-center justify-between bg-surface shrink-0 gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button onclick="closeDetail()" class="p-1.5 -ml-1.5 text-inkSub hover:text-ink rounded-lg hover:bg-surfaceSub" title="一覧へ戻る"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+        <div class="flex items-center gap-1 bg-surfaceSub/80 p-0.5 rounded-lg shrink-0">
+          <button onclick="setWorkspaceType('diary')" id="ws-type-diary" class="px-2 py-1 rounded-md text-[11px] font-medium">日記</button>
+          <button onclick="setWorkspaceType('idea')" id="ws-type-idea" class="px-2 py-1 rounded-md text-[11px] font-medium">リーフ</button>
+          <button onclick="setWorkspaceType('article')" id="ws-type-article" class="px-2 py-1 rounded-md text-[11px] font-medium">記事</button>
         </div>
+        <input type="date" id="ws-date" onchange="autoSaveWorkspace()" class="hidden sm:block text-[11px] text-inkMuted bg-transparent focus:outline-none">
       </div>
-      <div class="flex-1 overflow-y-auto px-5 py-6 md:px-8 md:py-8">
-        <div class="max-w-3xl mx-auto space-y-5">
-        <h2 id="detail-title" class="text-xl md:text-2xl font-medium text-ink leading-snug"></h2>
-        <!-- 論文・資料リンクカード -->
-        <div id="detail-link-card" class="hidden"></div>
-        <div id="detail-images" class="space-y-3"></div>
-        <!-- 通常テキスト表示 -->
-        <div id="detail-body" class="text-sm md:text-base leading-relaxed text-ink space-y-2"></div>
-        <!-- マインドマップ表示 -->
-        <div id="detail-map-wrap" class="hidden bg-canvas border border-line rounded-2xl p-3 relative">
-          <button onclick="openMindmapFullscreen()" class="absolute top-3 right-3 z-10 bg-surface border border-line hover:bg-surfaceSub text-ink text-xs px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1">
-            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-            <span>全画面で開く</span>
-          </button>
-          <div id="detail-map-canvas" class="overflow-auto min-h-[240px]"></div>
-        </div>
-        <div id="detail-tags" class="flex flex-wrap gap-1.5 pt-2"></div>
-        <!-- バックリンク -->
-        <div id="detail-backlinks-wrap" class="hidden pt-4 border-t border-line space-y-2">
-          <h3 class="text-[11px] font-medium text-inkMuted tracking-wider uppercase">このメモを参照しているメモ</h3>
-          <div id="detail-backlinks" class="space-y-1.5"></div>
-        </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== タスク編集モーダル ==================== -->
-  <div id="task-edit-modal" class="fixed inset-0 z-50 hidden bg-ink/25 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface w-full max-w-sm rounded-2xl border border-line shadow-2xl p-5 space-y-4">
-      <h3 class="text-sm font-medium text-ink">タスクを編集</h3>
-      <input type="text" id="edit-task-title" class="w-full bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none">
-      <input type="date" id="edit-task-due" class="w-full bg-canvas border border-line rounded-xl px-3.5 py-2 text-xs text-inkSub focus:outline-none">
-      <div class="flex justify-end gap-2">
-        <button onclick="closeTaskEditModal()" class="text-xs text-inkSub px-3 py-2 rounded-xl hover:bg-surfaceSub">キャンセル</button>
-        <button onclick="saveTaskEdit()" class="text-xs bg-ink text-white px-4 py-2 rounded-xl hover:bg-accent">保存</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 全画面マインドマップモーダル ==================== -->
-  <div id="mindmap-fullscreen-modal" class="fixed inset-0 z-[60] hidden bg-canvas flex flex-col">
-    <div class="px-4 py-2.5 border-b border-line bg-surface flex items-center justify-between gap-2 shrink-0">
-      <button onclick="closeMindmapFullscreen()" class="text-xs text-inkSub hover:text-ink flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-surfaceSub">
-        <i data-lucide="x" class="w-4 h-4"></i>
-        <span>閉じる</span>
-      </button>
-      <div class="flex items-center gap-1.5">
-        <button id="mm-undo-btn" onclick="mmUndo()" class="text-xs text-inkSub hover:text-ink px-2 py-1 rounded-lg hover:bg-surfaceSub disabled:opacity-30" title="元に戻す" disabled>
-          <i data-lucide="undo-2" class="w-4 h-4"></i>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="detail-pin-btn" class="p-1.5 rounded-lg hover:bg-surfaceSub text-inkMuted" title="ピン留め"><i data-lucide="pin" class="w-4 h-4"></i></button>
+        <button id="detail-mindmap-btn" class="text-xs text-inkSub hover:text-ink px-2 py-1.5 rounded-lg hover:bg-surfaceSub flex items-center gap-1">
+          <i data-lucide="network" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">マップ</span>
         </button>
-        <button onclick="mmResetView()" id="mm-zoom-label" class="text-xs text-inkSub bg-canvas border border-line px-2 py-1 rounded-lg hover:bg-surfaceSub">100%</button>
-        <button onclick="toggleMmTextEditor()" class="text-xs text-inkSub border border-line px-2.5 py-1 rounded-lg hover:bg-surfaceSub">テキスト</button>
-        <button onclick="saveMindmapFromFullscreen()" class="text-xs bg-ink text-white px-3.5 py-1 rounded-full hover:bg-accent">保存</button>
+        <button id="ws-mode-toggle-btn" onclick="toggleWorkspaceEditMode()" class="text-xs bg-ink text-white hover:bg-accent px-3 py-1.5 rounded-full font-medium transition-colors">表示</button>
       </div>
     </div>
 
-    <!-- 自由パン＆ピンチズーム領域 -->
-    <div id="mm-fs-viewport" class="flex-1 relative overflow-hidden bg-canvas cursor-grab active:cursor-grabbing">
-      <div id="mm-fs-transform" class="origin-top-left inline-block will-change-transform"></div>
-    </div>
+    <div class="flex-1 overflow-y-auto px-5 py-6 md:px-10 md:py-8">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <input type="text" id="ws-title" oninput="scheduleAutoSave()" placeholder="タイトル（リーフは空欄でもOK）" class="w-full text-xl md:text-2xl font-medium text-ink placeholder:text-inkMuted/60 bg-transparent focus:outline-none">
 
-    <!-- ノード選択時のXMind風操作バー -->
-    <div id="mm-node-toolbar" class="hidden border-t border-line bg-surface px-3 py-2.5 flex items-center justify-center gap-2 shrink-0">
-      <button onclick="mmAddChildNode()" class="text-xs bg-ink text-white px-3 py-1.5 rounded-lg">+ 子枝</button>
-      <button onclick="mmAddSiblingNode()" class="text-xs bg-canvas border border-line text-ink px-3 py-1.5 rounded-lg">+ 兄弟</button>
-      <button onclick="mmRenameSelectedNode()" class="text-xs bg-canvas border border-line text-ink px-3 py-1.5 rounded-lg">編集</button>
-      <button onclick="mmDeleteSelectedNode()" class="text-xs bg-canvas border border-line text-red-600 px-3 py-1.5 rounded-lg">削除</button>
-    </div>
+        <!-- リーフ専用：Googleドライブ・論文等の外部リンク欄 -->
+        <div id="ws-link-wrap" class="hidden flex items-center gap-2 bg-canvas/80 border border-line/80 rounded-xl px-3 py-1.5">
+          <i data-lucide="paperclip" class="w-3.5 h-3.5 text-inkMuted shrink-0"></i>
+          <input type="url" id="ws-link-url" oninput="scheduleAutoSave()" placeholder="リンク先（GoogleドライブのPDF・論文URLなど）" class="w-full text-xs text-ink placeholder:text-inkMuted bg-transparent focus:outline-none">
+        </div>
 
-    <!-- 開閉式テキストエディタ -->
-    <div id="mm-text-editor-wrap" class="hidden border-t border-line bg-surface p-3 space-y-2 shrink-0 max-h-[38vh] flex flex-col">
-      <div class="flex items-center gap-1.5">
-        <button onclick="mmInsertBullet()" class="text-xs bg-canvas border border-line px-2.5 py-1 rounded-lg">+ 枝</button>
-        <button onclick="mmIndentLine(1)" class="text-xs bg-canvas border border-line px-2.5 py-1 rounded-lg">→ 下げ</button>
-        <button onclick="mmIndentLine(-1)" class="text-xs bg-canvas border border-line px-2.5 py-1 rounded-lg">← 上げ</button>
+        <!-- Googleドライブ / 外部ファイル リンクカード（表示モード） -->
+        <div id="detail-link-card" class="hidden"></div>
+
+        <!-- 写真 -->
+        <div id="ws-images" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <!-- 本文エリア：編集（textarea） -->
+        <textarea id="ws-body" rows="14" oninput="scheduleAutoSave()" placeholder="自由に書き留める...（#タグ をそのまま本文に書くと自動分類されます）" class="w-full min-h-[50vh] text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/60 bg-transparent focus:outline-none resize-none"></textarea>
+
+        <!-- 本文エリア：プレビュー（Markdownリッチ表示） -->
+        <div id="detail-body" onclick="setWorkspaceEditMode(true)" class="hidden min-h-[40vh] text-sm md:text-base leading-relaxed text-ink space-y-2 cursor-text"></div>
+
+        <!-- タグ & バックリンク（表示モード下部） -->
+        <div id="detail-tags" class="flex flex-wrap gap-1.5 pt-2"></div>
+        <div id="detail-backlinks-wrap" class="hidden pt-5 border-t border-line/80 space-y-2">
+          <p class="text-[11px] font-medium text-inkMuted tracking-wider uppercase flex items-center gap-1.5">
+            <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+            <span>このメモを参照しているメモ</span>
+          </p>
+          <div id="detail-backlinks" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
-      <textarea id="mm-fs-textarea" oninput="onMmTextareaInput()" rows="5" class="w-full flex-1 bg-canvas border border-line rounded-xl p-2.5 text-xs font-mono text-ink focus:outline-none resize-none"></textarea>
+    </div>
+
+    <!-- 統合エディタ下部：書式ツールバー（編集モード時のみ表示） -->
+    <div id="ws-toolbar" class="px-3 py-2.5 border-t border-line bg-canvas/95 flex items-center gap-1.5 overflow-x-auto shrink-0">
+      <button type="button" onclick="insertMd('## ')" class="min-w-[36px] h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-xs font-semibold text-ink hover:bg-surfaceSub shrink-0">H</button>
+      <button type="button" onclick="insertMd('**', '**')" class="min-w-[36px] h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-xs font-bold text-ink hover:bg-surfaceSub shrink-0">B</button>
+      <button type="button" onclick="insertMd('- ')" class="min-w-[36px] h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-sm text-ink hover:bg-surfaceSub shrink-0">•</button>
+      <button type="button" onclick="insertMd('- [ ] ')" class="min-w-[36px] h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-xs text-ink hover:bg-surfaceSub shrink-0">☑</button>
+      <button type="button" onclick="insertMd('> ')" class="min-w-[36px] h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-xs text-ink hover:bg-surfaceSub shrink-0">❝</button>
+      <button type="button" onclick="insertMd('[[', ']]')" class="h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-xs text-ink hover:bg-surfaceSub shrink-0">[[ ]]</button>
+      <button type="button" onclick="insertMd('#')" class="min-w-[36px] h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-xs font-medium text-accent hover:bg-surfaceSub shrink-0">#</button>
+      <div class="flex-1"></div>
+      <label class="cursor-pointer min-w-[38px] h-9 px-2.5 rounded-xl bg-surface border border-line/70 text-inkSub hover:text-ink flex items-center justify-center shrink-0" title="写真を追加">
+        <i data-lucide="image-plus" class="w-4 h-4"></i>
+        <input type="file" id="ws-image-input" accept="image/*" class="hidden" onchange="handleWorkspaceImageUpload(event)">
+      </label>
+      <button onclick="deleteWorkspaceNote()" class="h-9 px-3 rounded-xl border border-red-200 bg-red-50/70 text-xs font-medium text-red-600 hover:bg-red-100 transition-colors shrink-0">削除</button>
     </div>
   </div>
 
-  <!-- マインドマップ専用入力モーダル（prompt/confirm代替） -->
+  <!-- ==================== 全画面マインドマップ（自由パン＆ピンチズーム＆Undo） ==================== -->
+  <div id="mindmap-fullscreen-modal" class="fixed inset-0 z-[60] hidden bg-canvas flex flex-col">
+    <div class="px-4 h-12 border-b border-line bg-surface flex items-center justify-between shrink-0">
+      <button onclick="closeMindmapFullscreen()" class="text-xs text-inkSub hover:text-ink flex items-center gap-1">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i><span>戻る</span>
+      </button>
+      <span id="mm-fs-title" class="text-xs font-medium text-ink truncate max-w-[38vw]">マインドマップ</span>
+      <div class="flex items-center gap-1.5">
+        <button id="mm-undo-btn" onclick="mmUndo()" class="text-[11px] text-inkSub hover:text-ink bg-canvas border border-line px-2 py-1 rounded-lg disabled:opacity-35" title="元に戻す">
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+        </button>
+        <button id="mm-zoom-reset-btn" onclick="resetMmZoom()" class="text-[11px] text-inkSub bg-canvas border border-line px-2 py-1 rounded-lg font-mono">100%</button>
+        <button onclick="saveMmAndClose()" class="bg-ink text-white text-xs font-medium px-3 py-1 rounded-full hover:bg-accent">保存</button>
+      </div>
+    </div>
+
+    <div id="mm-fs-canvas" class="flex-1 relative overflow-hidden touch-none select-none cursor-grab active:cursor-grabbing bg-canvas">
+      <div id="mm-fs-stage" class="relative origin-top-left" style="transform: translate(0px, 0px) scale(1); will-change: transform;">
+        <svg id="mm-fs-svg" class="absolute inset-0 pointer-events-none"></svg>
+        <div id="mm-fs-nodes" class="relative"></div>
+      </div>
+    </div>
+
+    <div id="mm-node-toolbar" class="hidden border-t border-line bg-surface px-4 py-2.5 flex items-center justify-center gap-2 flex-wrap shrink-0">
+      <button onclick="mmAddChildNode()" class="px-3 py-1.5 rounded-xl bg-ink text-white text-xs font-medium">+ 子枝</button>
+      <button onclick="mmAddSiblingNode()" class="px-3 py-1.5 rounded-xl bg-canvas border border-line text-ink text-xs font-medium">+ 兄弟</button>
+      <button onclick="mmEditSelectedNode()" class="px-3 py-1.5 rounded-xl bg-canvas border border-line text-ink text-xs font-medium">編集</button>
+      <button onclick="mmDeleteSelectedNode()" class="px-3 py-1.5 rounded-xl bg-canvas border border-line text-red-600 text-xs font-medium">削除</button>
+    </div>
+  </div>
+
+  <!-- ノード入力用カスタムモーダル -->
   <div id="mm-input-modal" class="fixed inset-0 z-[70] hidden bg-ink/30 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-surface w-full max-w-xs rounded-2xl border border-line shadow-2xl p-5 space-y-3">
-      <h3 id="mm-input-title" class="text-sm font-medium text-ink"></h3>
-      <input type="text" id="mm-input-field" class="w-full bg-canvas border border-line rounded-xl px-3 py-2 text-sm text-ink focus:outline-none" onkeydown="if(event.key==='Enter') confirmMmInputModal()">
+    <div class="bg-surface border border-line rounded-2xl p-5 w-full max-w-sm shadow-xl space-y-4">
+      <h3 id="mm-input-title" class="text-sm font-medium text-ink">ノードを入力</h3>
+      <input type="text" id="mm-input-field" onkeydown="if(event.key==='Enter') confirmMmInput()" class="w-full bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-accent">
       <div class="flex justify-end gap-2">
-        <button onclick="closeMmInputModal()" class="text-xs text-inkSub px-3 py-1.5 rounded-lg hover:bg-surfaceSub">キャンセル</button>
-        <button onclick="confirmMmInputModal()" class="text-xs bg-ink text-white px-4 py-1.5 rounded-lg hover:bg-accent">OK</button>
+        <button onclick="closeMmInputModal()" class="px-3.5 py-1.5 rounded-xl text-xs text-inkSub hover:bg-surfaceSub">キャンセル</button>
+        <button onclick="confirmMmInput()" class="px-4 py-1.5 rounded-xl text-xs bg-ink text-white font-medium hover:bg-accent">OK</button>
       </div>
     </div>
   </div>
 
   <!-- トースト通知 -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[110] bg-ink text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] bg-ink text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
   <script>
     // =========================================================================
-    // Firebase 設定
+    // Firebase 設定（ご提示のプロジェクト設定を反映済み）
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyCoihO41ZDb6pjqAeZO4ZtcW2H_TfWf_Hk",
@@ -499,40 +397,62 @@
     };
     const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
 
-    let fbAuth = null, fbDb = null, currentUser = null, unsubscribeSnap = null;
+    let fbAuth = null, fbDb = null, currentUser = null, unsubscribeSync = null;
     if (isFirebaseConfigured && typeof firebase !== 'undefined') {
-      firebase.initializeApp(firebaseConfig);
-      fbAuth = firebase.auth();
-      fbDb = firebase.firestore();
+      try {
+        firebase.initializeApp(firebaseConfig);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+      } catch (e) { console.warn('Firebase init error:', e); }
     }
 
     // =========================================================================
-    // 状態管理
+    // 状態管理 & データ永続化
     // =========================================================================
-    const STORAGE_KEY = 'folio_data_v1';
+    const STORAGE_KEY = 'folio_data_v2';
     const todayStr = new Date().toISOString().split('T')[0];
 
     const defaultData = {
       philosophy: "1. 自分のペースと余白を大切にする。\n2. 完璧を目指すより、小さく試して振り返る。\n3. 心が動いた瞬間は、忘れないうちに言葉にして残す。",
-      habits: [
-        { id: 'h1', title: '朝に白湯を飲んで深呼吸する', startDate: todayStr, targetDays: 30, completedDates: [] }
+      todos: [
+        { id: 't1', text: '今日よかったことを1行書く', done: false }
       ],
-      todos: [],
+      habits: [
+        { id: 'h1', title: '朝に白湯を飲んで深呼吸する', startDate: getOffsetDate(-7), targetDays: 30, completedDates: [getOffsetDate(-7), getOffsetDate(-5), getOffsetDate(-3)] }
+      ],
       notes: [
         {
           id: 'n1',
           type: 'idea',
-          title: 'Folioの使い方',
-          body: '- ホームで今日の指針と習慣を眺める\n- リーフに読書メモや論文のリンクを残す\n  - #論文 や #読書 タグで絞り込める\n- 「マップ表示」から全画面マインドマップで思考を広げる',
-          linkUrl: '',
+          title: '思考を整理するマインドマップ',
+          body: '- 今日の振り返り\n  - よかったこと\n    - 朝の散歩\n  - 次に試すこと\n    - [[冬の散歩]] の続きを書く\n\n#アイデア #メモ',
           date: todayStr,
-          tags: ['ガイド'],
+          tags: ['アイデア', 'メモ'],
           images: [],
+          linkUrl: '',
           isPublic: false,
           pinned: true
+        },
+        {
+          id: 'n2',
+          type: 'article',
+          title: '冬の散歩',
+          body: '冷たい空気の中をゆっくり歩くと、頭の中が静かに整う。\n\n**よかったポイント**\n- 朝の光がやわらかい\n- コーヒーがいつもより美味しい\n\n#散歩 #冬',
+          date: getOffsetDate(-2),
+          tags: ['散歩', '冬'],
+          images: [],
+          linkUrl: '',
+          isPublic: false,
+          pinned: false
         }
       ]
     };
+
+    function getOffsetDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    }
 
     let state = loadData();
     let currentView = 'home';
@@ -540,30 +460,27 @@
     let activeTagFilter = '';
     let notesDisplayMode = 'gallery';
     let calendarMonth = new Date();
-    let editingNoteId = null;
-    let editingImages = [];
-    let currentEditorType = 'diary';
     let currentSerendipityId = null;
     let currentDetailNoteId = null;
-    let isDetailMapMode = false;
-    let openDetailTabIds = [];
-    let editingTaskId = null;
+    let openDetailTabs = [];
+    let isWorkspaceEditMode = true;
+    let wsAutoSaveTimer = null;
 
     // マインドマップ状態
+    let mmNoteId = null;
     let mmLines = [];
-    let mmSelectedNodeLine = -1;
     let mmUndoStack = [];
-    let mmScale = 1, mmTx = 24, mmTy = 24;
+    let mmSelectedNodeLine = null;
+    let mmScale = 1, mmPanX = 0, mmPanY = 0;
     let mmInputCallback = null;
 
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(defaultData));
-        const parsed = JSON.parse(raw);
-        if (!parsed.todos) parsed.todos = [];
-        if (!parsed.habits) parsed.habits = [];
-        if (!parsed.notes) parsed.notes = [];
+        const parsed = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultData));
+        if (!Array.isArray(parsed.todos)) parsed.todos = [];
+        if (!Array.isArray(parsed.habits)) parsed.habits = [];
+        if (!Array.isArray(parsed.notes)) parsed.notes = [];
         return parsed;
       } catch (e) {
         return JSON.parse(JSON.stringify(defaultData));
@@ -573,7 +490,10 @@
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (fbDb && currentUser) {
-        fbDb.collection('users').doc(currentUser.uid).set(state).catch(err => {
+        fbDb.collection('users').doc(currentUser.uid).set({
+          ...state,
+          updatedAt: Date.now()
+        }).catch(err => {
           console.error('Firestore sync error:', err);
           showToast('クラウド同期に失敗しました');
         });
@@ -581,136 +501,164 @@
     }
 
     // =========================================================================
-    // 初期化 & 認証
+    // 認証 & 起動処理
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      }
       lucide.createIcons();
       updateTodayLabel();
       initMmGestures();
-      initEditorViewportSync();
+      initKeyboardViewportSync();
+      switchView('home');
+      checkIncomingShareParams();
 
       if (fbAuth) {
         fbAuth.onAuthStateChanged(user => {
           currentUser = user;
           updateAuthUI();
           if (user) {
-            document.getElementById('auth-overlay').classList.add('hidden');
+            hideAuthOverlay();
             startFirestoreSync(user.uid);
           } else {
-            if (unsubscribeSnap) { unsubscribeSnap(); unsubscribeSnap = null; }
+            stopFirestoreSync();
           }
         });
       } else {
         updateAuthUI();
       }
-      switchView('home');
-      checkIncomingShareParams();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
     });
 
     function signInWithGoogle() {
+      const errEl = document.getElementById('auth-error-msg');
+      errEl.classList.add('hidden');
       if (!fbAuth) {
-        document.getElementById('auth-status-msg').textContent = 'Firebase設定が未入力のためローカルモードで動作します。';
+        errEl.textContent = 'Firebase設定がまだ未入力です。「このまま使う」をお試しください。';
+        errEl.classList.remove('hidden');
         return;
       }
       const provider = new firebase.auth.GoogleAuthProvider();
-      fbAuth.signInWithPopup(provider).catch(() => fbAuth.signInWithRedirect(provider));
+      fbAuth.signInWithPopup(provider).catch(err => {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+          fbAuth.signInWithRedirect(provider);
+        } else {
+          errEl.textContent = 'ログインに失敗しました: ' + (err.message || err.code);
+          errEl.classList.remove('hidden');
+        }
+      });
     }
 
     function continueLocalMode() {
-      document.getElementById('auth-overlay').classList.add('hidden');
-      updateAuthUI();
+      hideAuthOverlay();
+      showToast('ローカル保存モードで開始しました');
     }
 
-    function signOutUser() {
-      if (fbAuth) fbAuth.signOut();
-      currentUser = null;
-      document.getElementById('auth-overlay').classList.remove('hidden');
-      updateAuthUI();
+    function hideAuthOverlay() {
+      document.getElementById('auth-overlay').classList.add('hidden');
+    }
+
+    function handleAuthAction() {
+      if (currentUser && fbAuth) {
+        fbAuth.signOut().then(() => {
+          showToast('ログアウトしました');
+          document.getElementById('auth-overlay').classList.remove('hidden');
+        });
+      } else {
+        document.getElementById('auth-overlay').classList.remove('hidden');
+      }
+    }
+
+    function updateAuthUI() {
+      const label = document.getElementById('sync-status-label');
+      const btn = document.getElementById('auth-action-btn');
+      if (currentUser) {
+        label.textContent = `クラウド同期中: ${currentUser.email || 'Googleアカウント'}`;
+        btn.textContent = 'ログアウト';
+      } else {
+        label.textContent = 'ローカル保存モード（この端末のみ）';
+        btn.textContent = 'ログイン';
+      }
     }
 
     function startFirestoreSync(uid) {
-      if (unsubscribeSnap) unsubscribeSnap();
-      unsubscribeSnap = fbDb.collection('users').doc(uid).onSnapshot(doc => {
+      stopFirestoreSync();
+      unsubscribeSync = fbDb.collection('users').doc(uid).onSnapshot(doc => {
         if (doc.exists) {
-          const data = doc.data();
+          const remote = doc.data();
           state = {
-            philosophy: data.philosophy || defaultData.philosophy,
-            habits: data.habits || [],
-            todos: data.todos || [],
-            notes: data.notes || []
+            philosophy: remote.philosophy || defaultData.philosophy,
+            todos: Array.isArray(remote.todos) ? remote.todos : [],
+            habits: Array.isArray(remote.habits) ? remote.habits : [],
+            notes: Array.isArray(remote.notes) ? remote.notes : []
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (currentView === 'home') renderHome();
           if (currentView === 'notes') renderNotes();
-          if (currentView === 'tasks') renderTasks();
           if (currentView === 'settings') renderSettings();
+        } else {
+          saveData();
         }
-      }, err => {
-        console.error('Firestore listen error:', err);
-      });
+      }, err => console.error('Snapshot error:', err));
     }
 
-    function updateAuthUI() {
-      const dot = document.getElementById('sync-indicator');
-      const info = document.getElementById('settings-auth-info');
-      const loginBtn = document.getElementById('settings-login-btn');
-      const logoutBtn = document.getElementById('settings-logout-btn');
-      if (currentUser) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-600';
-        dot.title = 'クラウド同期中';
-        info.textContent = `ログイン中: ${currentUser.email || currentUser.displayName || 'Googleアカウント'}`;
-        loginBtn.classList.add('hidden');
-        logoutBtn.classList.remove('hidden');
-      } else {
-        dot.className = 'w-2 h-2 rounded-full bg-inkMuted/50';
-        dot.title = 'ローカル保存モード';
-        info.textContent = isFirebaseConfigured ? '未ログイン（ローカル保存中）' : 'Firebase未設定（ローカル保存中）';
-        loginBtn.classList.toggle('hidden', !isFirebaseConfigured);
-        logoutBtn.classList.add('hidden');
+    function stopFirestoreSync() {
+      if (unsubscribeSync) { unsubscribeSync(); unsubscribeSync = null; }
+    }
+
+    async function forceAppUpdate() {
+      try {
+        showToast('最新版を確認中...');
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update()));
+        }
+        setTimeout(() => window.location.reload(true), 300);
+      } catch (e) {
+        window.location.reload();
       }
     }
 
-    async function updateAppToLatest() {
-      showToast('最新版を確認しています...');
-      try {
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          for (const reg of regs) await reg.update();
+    // ソフトウェアキーボード回避（visualViewport連動）
+    function initKeyboardViewportSync() {
+      if (!window.visualViewport) return;
+      const updateHeight = () => {
+        const ws = document.getElementById('detail-modal');
+        if (!ws || ws.classList.contains('hidden')) return;
+        if (window.innerWidth < 768) {
+          ws.style.height = `${window.visualViewport.height}px`;
+          ws.style.top = `${window.visualViewport.offsetTop}px`;
+        } else {
+          ws.style.height = '';
+          ws.style.top = '';
         }
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          for (const k of keys) await caches.delete(k);
-        }
-      } catch (e) {}
-      setTimeout(() => window.location.reload(true), 300);
+      };
+      window.visualViewport.addEventListener('resize', updateHeight);
+      window.visualViewport.addEventListener('scroll', updateHeight);
     }
 
     function checkIncomingShareParams() {
       const params = new URLSearchParams(window.location.search);
-      const action = params.get('action');
-      const type = params.get('type');
-      const title = params.get('title');
-      const text = params.get('text');
-      const url = params.get('url');
-
-      if (action === 'new') {
-        document.getElementById('auth-overlay').classList.add('hidden');
-        openEditor(null, { type: ['diary', 'idea', 'article'].includes(type) ? type : 'idea', title: title || '', body: [text, url].filter(Boolean).join('\n\n') });
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return;
-      }
-      if (title || text || url) {
-        document.getElementById('auth-overlay').classList.add('hidden');
-        openEditor(null, { type: 'idea', title: title || '共有ブックマーク', body: text || '', linkUrl: url || '', tags: ['ブックマーク'] });
+      const action = params.get('action'), type = params.get('type');
+      const title = params.get('title'), text = params.get('text'), url = params.get('url');
+      if (action === 'new' || title || text || url) {
+        createAndOpenNote({
+          type: ['diary', 'idea', 'article'].includes(type) ? type : 'idea',
+          title: title || '',
+          body: [text, url].filter(Boolean).join('\n\n')
+        });
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     }
 
     function updateTodayLabel() {
-      document.getElementById('today-date-label').textContent = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+      const d = new Date();
+      document.getElementById('today-date-label').textContent = d.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
     }
 
     function showToast(msg) {
@@ -725,59 +673,76 @@
     // =========================================================================
     function switchView(view) {
       currentView = view;
-      ['home', 'notes', 'tasks', 'settings'].forEach(v => {
+      ['home', 'notes', 'settings'].forEach(v => {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
         const pcBtn = document.getElementById(`nav-pc-${v}`);
-        if (pcBtn) {
-          pcBtn.className = v === view
-            ? 'px-3.5 py-1.5 rounded-lg text-xs font-medium bg-surface text-ink shadow-sm transition-all'
-            : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-inkSub hover:text-ink transition-all';
-        }
+        if (pcBtn) pcBtn.className = v === view ? 'px-4 py-1.5 rounded-lg text-xs font-medium bg-surface text-ink shadow-sm' : 'px-4 py-1.5 rounded-lg text-xs font-medium text-inkSub hover:text-ink';
         const mbBtn = document.getElementById(`nav-mb-${v}`);
-        if (mbBtn) {
-          mbBtn.className = v === view ? 'flex flex-col items-center gap-1 text-ink font-medium' : 'flex flex-col items-center gap-1 text-inkMuted';
-        }
+        if (mbBtn) mbBtn.className = v === view ? 'flex flex-col items-center gap-1 text-ink font-medium' : 'flex flex-col items-center gap-1 text-inkMuted';
       });
       if (view === 'home') renderHome();
       if (view === 'notes') renderNotes();
-      if (view === 'tasks') renderTasks();
       if (view === 'settings') renderSettings();
       lucide.createIcons();
     }
 
     // =========================================================================
-    // 1. ホーム
+    // ホーム描画
     // =========================================================================
     function renderHome() {
       document.getElementById('philosophy-display').textContent = state.philosophy;
-      renderPinned();
+      renderTodos();
       renderHabits();
       renderOnThisDay();
       if (!currentSerendipityId) refreshSerendipity();
       else renderSerendipityCard();
     }
 
-    function renderPinned() {
-      const pinned = state.notes.filter(n => n.pinned);
-      const sec = document.getElementById('pinned-section');
-      const con = document.getElementById('pinned-container');
-      if (!pinned.length) { sec.classList.add('hidden'); return; }
-      sec.classList.remove('hidden');
-      con.innerHTML = pinned.map(n => `
-        <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl p-4 cursor-pointer hover:border-inkSub/60 transition-colors">
-          <div class="flex items-center justify-between text-[10px] text-inkMuted mb-1">
-            <span>${labelOfType(n.type)} · ${n.date}</span>
-            <i data-lucide="pin" class="w-3 h-3 text-accent"></i>
-          </div>
-          <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || n.body.slice(0, 28))}</h3>
+    function renderTodos() {
+      const container = document.getElementById('todos-container');
+      const remaining = state.todos.filter(t => !t.done).length;
+      document.getElementById('todo-count-label').textContent = state.todos.length ? `残り ${remaining}` : '';
+      if (!state.todos.length) {
+        container.innerHTML = `<p class="text-xs text-inkMuted py-1">タスクはありません。</p>`;
+        return;
+      }
+      container.innerHTML = state.todos.map(t => `
+        <div class="flex items-center gap-2.5 bg-canvas/70 border border-line/70 rounded-xl px-3 py-2">
+          <button onclick="toggleTodo('${t.id}')" class="w-4.5 h-4.5 rounded-md border flex items-center justify-center shrink-0 ${t.done ? 'bg-ink border-ink text-white' : 'border-inkMuted/60 bg-surface'}">
+            ${t.done ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+          </button>
+          <span class="flex-1 text-sm ${t.done ? 'line-through text-inkMuted' : 'text-ink'}">${escapeHtml(t.text)}</span>
+          <button onclick="deleteTodo('${t.id}')" class="text-inkMuted hover:text-red-500 p-0.5"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
         </div>
       `).join('');
+      lucide.createIcons();
+    }
+
+    function addTodo() {
+      const input = document.getElementById('new-todo-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.todos.unshift({ id: 't_' + Date.now(), text, done: false });
+      input.value = '';
+      saveData();
+      renderTodos();
+    }
+
+    function toggleTodo(id) {
+      const t = state.todos.find(item => item.id === id);
+      if (t) { t.done = !t.done; saveData(); renderTodos(); }
+    }
+
+    function deleteTodo(id) {
+      state.todos = state.todos.filter(t => t.id !== id);
+      saveData();
+      renderTodos();
     }
 
     function renderHabits() {
       const container = document.getElementById('habits-container');
       if (!state.habits.length) {
-        container.innerHTML = `<div class="col-span-full bg-surface border border-line rounded-2xl p-6 text-center text-xs text-inkMuted">まだ習慣がありません。「管理」から30日習慣を追加できます。</div>`;
+        container.innerHTML = `<div class="col-span-full bg-surface border border-line rounded-2xl p-6 text-center text-xs text-inkMuted">まだ習慣がありません。「管理」から追加できます。</div>`;
         return;
       }
       container.innerHTML = state.habits.map(habit => {
@@ -785,25 +750,22 @@
         const doneSet = new Set(habit.completedDates || []);
         const doneToday = doneSet.has(todayStr);
         let dotsHtml = '';
-        for (let i = 0; i < (habit.targetDays || 30); i++) {
+        for (let i = 0; i < habit.targetDays; i++) {
           const d = new Date(start);
           d.setDate(start.getDate() + i);
           const dStr = d.toISOString().split('T')[0];
           const isDone = doneSet.has(dStr);
-          const isToday = dStr === todayStr;
-          const dotClass = isDone ? 'bg-ink' : (isToday ? 'bg-surfaceSub ring-1 ring-ink/40' : 'bg-surfaceSub');
-          dotsHtml += `<button onclick="toggleHabitDate('${habit.id}', '${dStr}')" title="${dStr}" class="habit-dot w-full aspect-square rounded-[4px] ${dotClass}"></button>`;
+          const cls = isDone ? 'bg-ink' : (dStr === todayStr ? 'bg-surfaceSub ring-1 ring-ink/40' : 'bg-surfaceSub');
+          dotsHtml += `<button onclick="toggleHabitDate('${habit.id}','${dStr}')" title="${dStr}" class="habit-dot w-full aspect-square rounded-[4px] ${cls}"></button>`;
         }
         return `
           <div class="bg-surface border border-line rounded-2xl p-5 space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-sm font-medium text-ink">${escapeHtml(habit.title)}</h3>
-                <p class="text-[11px] text-inkMuted mt-0.5">${doneSet.size} / ${habit.targetDays || 30} 日達成</p>
+                <p class="text-[11px] text-inkMuted mt-0.5">${habit.completedDates.length} / ${habit.targetDays} 日達成</p>
               </div>
-              <button onclick="toggleHabitDate('${habit.id}', '${todayStr}')" class="px-3 py-1 rounded-full text-xs font-medium transition-all ${doneToday ? 'bg-ink text-white' : 'bg-canvas border border-line text-inkSub hover:text-ink'}">
-                ${doneToday ? '今日 ✓' : '今日チェック'}
-              </button>
+              <button onclick="toggleHabitDate('${habit.id}','${todayStr}')" class="px-3 py-1 rounded-full text-xs font-medium ${doneToday ? 'bg-ink text-white' : 'bg-canvas border border-line text-inkSub'}">${doneToday ? '今日 ✓' : 'チェック'}</button>
             </div>
             <div class="grid grid-cols-10 gap-1.5">${dotsHtml}</div>
           </div>
@@ -812,11 +774,11 @@
     }
 
     function toggleHabitDate(habitId, dateStr) {
-      const habit = state.habits.find(h => h.id === habitId);
-      if (!habit) return;
-      const idx = habit.completedDates.indexOf(dateStr);
-      if (idx >= 0) habit.completedDates.splice(idx, 1);
-      else habit.completedDates.push(dateStr);
+      const h = state.habits.find(item => item.id === habitId);
+      if (!h) return;
+      const idx = h.completedDates.indexOf(dateStr);
+      if (idx >= 0) h.completedDates.splice(idx, 1);
+      else h.completedDates.push(dateStr);
       saveData();
       renderHabits();
     }
@@ -824,13 +786,13 @@
     function renderOnThisDay() {
       const container = document.getElementById('on-this-day-container');
       const md = todayStr.slice(5);
-      const pastNotes = state.notes.filter(n => n.date.slice(5) === md && n.date !== todayStr);
-      if (!pastNotes.length) {
+      const past = state.notes.filter(n => n.date.slice(5) === md && n.date !== todayStr);
+      if (!past.length) {
         container.innerHTML = `<p class="text-xs text-inkMuted leading-relaxed">過去の同じ日付（${md.replace('-', '/')}）の記録はまだありません。</p>`;
         return;
       }
-      const n = pastNotes[0];
-      container.innerHTML = `<div onclick="openDetail('${n.id}')" class="cursor-pointer group space-y-2"><span class="inline-block text-[11px] text-inkSub bg-canvas px-2 py-0.5 rounded">${n.date}</span><h4 class="text-sm font-medium text-ink group-hover:underline">${escapeHtml(n.title || '無題の日記')}</h4><p class="text-xs text-inkSub line-clamp-3 leading-relaxed">${escapeHtml(n.body)}</p></div>`;
+      const n = past[0];
+      container.innerHTML = `<div onclick="openDetail('${n.id}', true)" class="cursor-pointer space-y-2"><span class="inline-block text-[11px] text-inkSub bg-canvas px-2 py-0.5 rounded">${n.date}</span><h4 class="text-sm font-medium text-ink">${escapeHtml(n.title || '無題の日記')}</h4><p class="text-xs text-inkSub line-clamp-3">${escapeHtml(n.body)}</p></div>`;
     }
 
     function refreshSerendipity() {
@@ -843,11 +805,11 @@
       const container = document.getElementById('serendipity-container');
       const n = state.notes.find(item => item.id === currentSerendipityId);
       if (!n) { container.innerHTML = `<p class="text-xs text-inkMuted">まだリーフがありません。</p>`; return; }
-      container.innerHTML = `<div onclick="openDetail('${n.id}')" class="cursor-pointer group space-y-2"><span class="inline-block text-[11px] text-inkSub bg-canvas px-2 py-0.5 rounded">${labelOfType(n.type)} · ${n.date}</span>${n.title ? `<h4 class="text-sm font-medium text-ink group-hover:underline">${escapeHtml(n.title)}</h4>` : ''}<p class="text-xs text-inkSub line-clamp-3 leading-relaxed">${escapeHtml(n.body)}</p></div>`;
+      container.innerHTML = `<div onclick="openDetail('${n.id}', true)" class="cursor-pointer space-y-2"><span class="inline-block text-[11px] text-inkSub bg-canvas px-2 py-0.5 rounded">${labelOfType(n.type)} · ${n.date}</span>${n.title ? `<h4 class="text-sm font-medium text-ink">${escapeHtml(n.title)}</h4>` : ''}<p class="text-xs text-inkSub line-clamp-3">${escapeHtml(n.body)}</p></div>`;
     }
 
     // =========================================================================
-    // 2. メモ一覧 & タグ絞り込みピル
+    // メモ一覧 & タグ絞り込みピル
     // =========================================================================
     function setFilterType(type) { filterType = type; renderNotes(); }
     function setNotesDisplayMode(mode) { notesDisplayMode = mode; renderNotes(); }
@@ -855,30 +817,29 @@
 
     function renderNotes() {
       ['all', 'diary', 'idea', 'article'].forEach(t => {
-        document.getElementById(`filter-${t}`).className = t === filterType
-          ? 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-ink text-white transition-colors'
-          : 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap text-inkSub hover:bg-surfaceSub transition-colors';
+        document.getElementById(`filter-${t}`).className = t === filterType ? 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-ink text-white' : 'px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap text-inkSub hover:bg-surfaceSub';
       });
       ['list', 'gallery', 'calendar'].forEach(m => {
-        document.getElementById(`mode-${m}`).className = m === notesDisplayMode
-          ? 'p-1.5 rounded-lg bg-surface text-ink shadow-sm transition-all'
-          : 'p-1.5 rounded-lg text-inkMuted hover:text-ink transition-all';
+        document.getElementById(`mode-${m}`).className = m === notesDisplayMode ? 'p-1.5 rounded-lg bg-surface text-ink shadow-sm' : 'p-1.5 rounded-lg text-inkMuted hover:text-ink';
       });
 
-      // タグ絞り込みピル生成
-      const tagSet = new Set();
-      state.notes.forEach(n => (n.tags || []).forEach(tg => tagSet.add(tg)));
+      const allTags = Array.from(new Set(state.notes.flatMap(n => n.tags || []))).sort();
       const pillsBar = document.getElementById('tag-pills-bar');
-      pillsBar.innerHTML = Array.from(tagSet).sort().map(tg => `
-        <button onclick="toggleTagFilter('${escapeHtml(tg)}')" class="px-2.5 py-1 rounded-full text-[11px] whitespace-nowrap border transition-colors ${activeTagFilter === tg ? 'bg-ink text-white border-ink' : 'bg-surface text-inkSub border-line hover:bg-surfaceSub'}">#${escapeHtml(tg)}</button>
-      `).join('');
+      if (allTags.length) {
+        pillsBar.classList.remove('hidden');
+        pillsBar.innerHTML = allTags.map(tag => `
+          <button onclick="toggleTagFilter('${escapeHtml(tag)}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors ${activeTagFilter === tag ? 'bg-accent text-white' : 'bg-surface border border-line text-inkSub hover:text-ink'}">#${escapeHtml(tag)}</button>
+        `).join('');
+      } else {
+        pillsBar.classList.add('hidden');
+      }
 
       const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
       const filtered = state.notes
         .filter(n => filterType === 'all' || n.type === filterType)
         .filter(n => !activeTagFilter || (n.tags || []).includes(activeTagFilter))
         .filter(n => !q || (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q) || (n.tags || []).some(tg => tg.toLowerCase().includes(q)))
-        .sort((a, b) => b.date.localeCompare(a.date));
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.date.localeCompare(a.date));
 
       const container = document.getElementById('notes-container');
       if (notesDisplayMode === 'calendar') { renderCalendarView(container, filtered); return; }
@@ -886,31 +847,26 @@
 
       if (notesDisplayMode === 'list') {
         container.innerHTML = `<div class="bg-surface border border-line rounded-2xl divide-y divide-line overflow-hidden">${filtered.map(n => `
-          <div onclick="openDetail('${n.id}')" class="p-4 hover:bg-canvas/70 cursor-pointer flex items-center justify-between gap-4 transition-colors">
+          <div onclick="openDetail('${n.id}', true)" class="p-4 hover:bg-canvas/70 cursor-pointer flex items-center justify-between gap-4">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 mb-1">
+                ${n.pinned ? '<i data-lucide="pin" class="w-3 h-3 text-accent"></i>' : ''}
                 <span class="text-[11px] text-inkMuted font-mono">${n.date}</span>
                 <span class="text-[10px] text-inkSub bg-surfaceSub px-1.5 py-0.5 rounded">${labelOfType(n.type)}</span>
-                ${n.linkUrl ? `<i data-lucide="paperclip" class="w-3 h-3 text-inkMuted"></i>` : ''}
+                ${n.linkUrl ? '<i data-lucide="paperclip" class="w-3 h-3 text-inkMuted"></i>' : ''}
               </div>
-              <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || n.body.slice(0, 32))}</h3>
+              <h3 class="text-sm font-medium text-ink truncate">${escapeHtml(n.title || (n.body || '').slice(0, 32) || '無題')}</h3>
             </div>
             ${n.images && n.images.length ? `<img src="${n.images[0]}" class="w-12 h-12 rounded-lg object-cover border border-line shrink-0">` : ''}
           </div>
         `).join('')}</div>`;
       } else {
         container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${filtered.map(n => `
-          <div onclick="openDetail('${n.id}')" class="bg-surface border border-line rounded-2xl overflow-hidden cursor-pointer hover:border-inkSub/50 transition-all flex flex-col">
-            ${n.images && n.images.length ? `<img src="${n.images[0]}" class="w-full h-36 object-cover border-b border-line">` : `<div class="w-full h-16 bg-canvas/80 border-b border-line flex items-center justify-between px-4 text-[11px] text-inkMuted"><span>${labelOfType(n.type)}</span>${n.linkUrl ? `<i data-lucide="paperclip" class="w-3.5 h-3.5"></i>` : ''}</div>`}
+          <div onclick="openDetail('${n.id}', true)" class="bg-surface border border-line rounded-2xl overflow-hidden cursor-pointer hover:border-inkSub/50 transition-all flex flex-col">
+            ${n.images && n.images.length ? `<img src="${n.images[0]}" class="w-full h-36 object-cover border-b border-line">` : `<div class="w-full h-16 bg-canvas/80 border-b border-line flex items-center justify-between px-4 text-[11px] text-inkMuted"><span>${labelOfType(n.type)}</span><span class="flex items-center gap-1">${n.linkUrl ? '<i data-lucide="paperclip" class="w-3 h-3"></i>' : ''}${n.pinned ? '<i data-lucide="pin" class="w-3 h-3 text-accent"></i>' : ''}</span></div>`}
             <div class="p-4 flex-1 flex flex-col justify-between space-y-2">
-              <div>
-                <h3 class="text-sm font-medium text-ink line-clamp-2 mb-1">${escapeHtml(n.title || n.body.slice(0, 28))}</h3>
-                <p class="text-xs text-inkSub line-clamp-2 leading-relaxed">${escapeHtml(n.body)}</p>
-              </div>
-              <div class="flex items-center justify-between pt-2 text-[10px] text-inkMuted">
-                <span>${n.date}</span>
-                ${n.pinned ? `<i data-lucide="pin" class="w-3 h-3 text-accent"></i>` : ''}
-              </div>
+              <div><h3 class="text-sm font-medium text-ink line-clamp-2 mb-1">${escapeHtml(n.title || (n.body || '').slice(0, 28) || '無題')}</h3><p class="text-xs text-inkSub line-clamp-2">${escapeHtml(n.body || '')}</p></div>
+              <div class="text-[10px] text-inkMuted pt-1 flex items-center justify-between"><span>${n.date}</span><span>${(n.tags || []).slice(0, 2).map(t => `#${escapeHtml(t)}`).join(' ')}</span></div>
             </div>
           </div>
         `).join('')}</div>`;
@@ -920,628 +876,565 @@
 
     function renderCalendarView(container, notes) {
       const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth();
-      const firstDay = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const firstDay = new Date(year, month, 1).getDay(), daysInMonth = new Date(year, month + 1, 0).getDate();
       const byDate = {};
-      notes.forEach(n => { (byDate[n.date] = byDate[n.date] || []).push(n); });
+      notes.forEach(n => { if (!byDate[n.date]) byDate[n.date] = []; byDate[n.date].push(n); });
       let cells = '';
       for (let i = 0; i < firstDay; i++) cells += `<div class="h-16 md:h-20 border-b border-r border-line/60 bg-canvas/30"></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const dayNotes = byDate[dStr] || [];
-        cells += `<div class="h-16 md:h-20 border-b border-r border-line/60 p-1.5 flex flex-col justify-between bg-surface ${dStr === todayStr ? 'ring-1 ring-inset ring-ink/30' : ''}"><span class="text-[11px] ${dStr === todayStr ? 'font-semibold text-ink' : 'text-inkMuted'}">${d}</span><div class="flex flex-wrap gap-1">${dayNotes.map(n => `<button onclick="openDetail('${n.id}')" class="w-2.5 h-2.5 rounded-full bg-ink/80"></button>`).join('')}</div></div>`;
+        cells += `<div class="h-16 md:h-20 border-b border-r border-line/60 p-1.5 flex flex-col justify-between bg-surface ${dStr === todayStr ? 'ring-1 ring-inset ring-ink/30' : ''}"><span class="text-[11px] ${dStr === todayStr ? 'font-semibold text-ink' : 'text-inkMuted'}">${d}</span><div class="flex flex-wrap gap-1">${(byDate[dStr] || []).map(n => `<button onclick="openDetail('${n.id}', true)" class="w-2.5 h-2.5 rounded-full bg-ink/80"></button>`).join('')}</div></div>`;
       }
       container.innerHTML = `<div class="bg-surface border border-line rounded-2xl overflow-hidden"><div class="px-4 py-3 border-b border-line flex items-center justify-between"><button onclick="shiftMonth(-1)" class="p-1 text-inkSub"><i data-lucide="chevron-left" class="w-4 h-4"></i></button><span class="text-sm font-medium text-ink">${year}年 ${month + 1}月</span><button onclick="shiftMonth(1)" class="p-1 text-inkSub"><i data-lucide="chevron-right" class="w-4 h-4"></i></button></div><div class="grid grid-cols-7 text-center text-[10px] text-inkMuted py-2 border-b border-line bg-canvas/50"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div><div class="grid grid-cols-7">${cells}</div></div>`;
       lucide.createIcons();
     }
+
     function shiftMonth(delta) { calendarMonth.setMonth(calendarMonth.getMonth() + delta); renderNotes(); }
 
     // =========================================================================
-    // 3. タスク管理
+    // 統合ワークスペース（全画面・タブバー・即編集＆プレビュー切り替え）
     // =========================================================================
-    function renderTasks() {
-      const con = document.getElementById('tasks-container');
-      if (!state.todos.length) {
-        con.innerHTML = `<div class="py-12 text-center text-xs text-inkMuted">タスクはありません。</div>`;
-        return;
-      }
-      const sorted = [...state.todos].sort((a, b) => Number(a.done) - Number(b.done) || (a.due || '9999').localeCompare(b.due || '9999'));
-      con.innerHTML = sorted.map(t => `
-        <div class="bg-surface border border-line rounded-xl px-4 py-3 flex items-center gap-3">
-          <button onclick="toggleTask('${t.id}')" class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${t.done ? 'bg-ink border-ink text-white' : 'border-inkMuted/60'}">${t.done ? '✓' : ''}</button>
-          <div class="flex-1 min-w-0 cursor-pointer" onclick="openTaskEditModal('${t.id}')">
-            <div class="text-sm ${t.done ? 'line-through text-inkMuted' : 'text-ink'} truncate">${escapeHtml(t.title)}</div>
-            ${t.due ? `<div class="text-[11px] text-inkMuted">${t.due}</div>` : ''}
-          </div>
-          <button onclick="deleteTask('${t.id}')" class="text-inkMuted hover:text-red-600 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-        </div>
-      `).join('');
-      lucide.createIcons();
-    }
-    function addTask() {
-      const input = document.getElementById('new-task-title');
-      const due = document.getElementById('new-task-due').value;
-      const title = input.value.trim();
-      if (!title) return;
-      state.todos.unshift({ id: 't_' + Date.now(), title, due, done: false });
-      input.value = '';
-      document.getElementById('new-task-due').value = '';
+    function createAndOpenNote(prefill = null) {
+      const newNote = {
+        id: 'n_' + Date.now(),
+        type: prefill?.type || 'idea',
+        title: prefill?.title || '',
+        body: prefill?.body || '',
+        linkUrl: prefill?.linkUrl || '',
+        date: todayStr,
+        tags: extractInlineTags(prefill?.body || ''),
+        images: [],
+        isPublic: false,
+        pinned: false
+      };
+      state.notes.unshift(newNote);
       saveData();
-      renderTasks();
+      openDetail(newNote.id, true);
+      setTimeout(() => document.getElementById('ws-body')?.focus(), 80);
     }
-    function toggleTask(id) {
-      const t = state.todos.find(x => x.id === id);
-      if (t) { t.done = !t.done; saveData(); renderTasks(); }
-    }
-    function deleteTask(id) { state.todos = state.todos.filter(x => x.id !== id); saveData(); renderTasks(); }
-    function clearCompletedTasks() { state.todos = state.todos.filter(x => !x.done); saveData(); renderTasks(); showToast('完了済みを削除しました'); }
-    function openTaskEditModal(id) {
-      const t = state.todos.find(x => x.id === id);
-      if (!t) return;
-      editingTaskId = id;
-      document.getElementById('edit-task-title').value = t.title;
-      document.getElementById('edit-task-due').value = t.due || '';
-      document.getElementById('task-edit-modal').classList.remove('hidden');
-    }
-    function closeTaskEditModal() { document.getElementById('task-edit-modal').classList.add('hidden'); }
-    function saveTaskEdit() {
-      const t = state.todos.find(x => x.id === editingTaskId);
-      if (t) {
-        t.title = document.getElementById('edit-task-title').value.trim() || t.title;
-        t.due = document.getElementById('edit-task-due').value;
+
+    function openDetail(noteId, startInEdit = true) {
+      if (currentDetailNoteId && currentDetailNoteId !== noteId) {
+        autoSaveWorkspace();
+      }
+      const n = state.notes.find(item => item.id === noteId);
+      if (!n) return;
+      currentDetailNoteId = noteId;
+      isWorkspaceEditMode = startInEdit;
+
+      if (!openDetailTabs.includes(noteId)) {
+        openDetailTabs.push(noteId);
+        if (openDetailTabs.length > 6) openDetailTabs.shift();
+      }
+      renderDetailTabs();
+
+      document.getElementById('ws-date').value = n.date || todayStr;
+      document.getElementById('ws-title').value = n.title || '';
+      document.getElementById('ws-link-url').value = n.linkUrl || '';
+      document.getElementById('ws-body').value = n.body || '';
+      setWorkspaceTypeUI(n.type || 'idea');
+      applyWorkspaceModeUI(n);
+
+      const pinBtn = document.getElementById('detail-pin-btn');
+      pinBtn.className = n.pinned ? 'p-1.5 rounded-lg bg-surfaceSub text-accent' : 'p-1.5 rounded-lg hover:bg-surfaceSub text-inkMuted';
+      pinBtn.onclick = () => {
+        n.pinned = !n.pinned;
         saveData();
-        renderTasks();
-      }
-      closeTaskEditModal();
-    }
-
-    // =========================================================================
-    // 4. エディタ・閲覧モーダル（リーフリンク＆バックリンク対応）
-    // =========================================================================
-    function openEditor(noteId = null, prefill = null) {
-      editingNoteId = noteId;
-      editingImages = [];
-      const modal = document.getElementById('editor-modal');
-      const deleteBtn = document.getElementById('ed-delete-btn');
-
-      if (noteId) {
-        const n = state.notes.find(item => item.id === noteId);
-        if (!n) return;
-        setEditorType(n.type);
-        document.getElementById('ed-date').value = n.date;
-        document.getElementById('ed-title').value = n.title || '';
-        document.getElementById('ed-link-url').value = n.linkUrl || '';
-        document.getElementById('ed-body').value = n.body || '';
-        document.getElementById('ed-tags').value = (n.tags || []).join(', ');
-        document.getElementById('ed-is-public').checked = !!n.isPublic;
-        editingImages = [...(n.images || [])];
-        deleteBtn.classList.remove('hidden');
-      } else {
-        setEditorType(prefill?.type || 'diary');
-        document.getElementById('ed-date').value = todayStr;
-        document.getElementById('ed-title').value = prefill?.title || '';
-        document.getElementById('ed-link-url').value = prefill?.linkUrl || '';
-        document.getElementById('ed-body').value = prefill?.body || '';
-        document.getElementById('ed-tags').value = prefill?.tags ? prefill.tags.join(', ') : '';
-        document.getElementById('ed-is-public').checked = false;
-        deleteBtn.classList.add('hidden');
-      }
-      renderEditorImages();
-      modal.classList.remove('hidden');
+        openDetail(n.id, isWorkspaceEditMode);
+        if (currentView === 'notes') renderNotes();
+      };
+      document.getElementById('detail-mindmap-btn').onclick = () => {
+        autoSaveWorkspace();
+        openMindmapFullscreen(n.id);
+      };
+      document.getElementById('detail-modal').classList.remove('hidden');
       lucide.createIcons();
     }
-    function closeEditor() { document.getElementById('editor-modal').classList.add('hidden'); }
-    function setEditorType(type) {
-      currentEditorType = type;
+
+    function setWorkspaceType(type) {
+      const n = state.notes.find(item => item.id === currentDetailNoteId);
+      if (!n) return;
+      n.type = type;
+      setWorkspaceTypeUI(type);
+      autoSaveWorkspace();
+    }
+
+    function setWorkspaceTypeUI(type) {
       ['diary', 'idea', 'article'].forEach(t => {
-        document.getElementById(`ed-type-${t}`).className = t === type
-          ? 'px-2.5 py-1 rounded-md text-xs font-medium bg-surface text-ink shadow-sm transition-all'
-          : 'px-2.5 py-1 rounded-md text-xs font-medium text-inkSub hover:text-ink transition-all';
+        const el = document.getElementById(`ws-type-${t}`);
+        if (el) el.className = t === type ? 'px-2 py-1 rounded-md text-[11px] font-medium bg-surface text-ink shadow-sm' : 'px-2 py-1 rounded-md text-[11px] font-medium text-inkSub';
       });
-      document.getElementById('ed-public-toggle-wrap').classList.toggle('hidden', type !== 'article');
-      document.getElementById('ed-link-wrap').classList.toggle('hidden', type !== 'idea');
+      document.getElementById('ws-link-wrap').classList.toggle('hidden', type !== 'idea' || !isWorkspaceEditMode);
+    }
+
+    function toggleWorkspaceEditMode() { setWorkspaceEditMode(!isWorkspaceEditMode); }
+
+    function setWorkspaceEditMode(editMode) {
+      autoSaveWorkspace();
+      isWorkspaceEditMode = editMode;
+      const n = state.notes.find(item => item.id === currentDetailNoteId);
+      if (n) applyWorkspaceModeUI(n);
+    }
+
+    function applyWorkspaceModeUI(n) {
+      const bodyTa = document.getElementById('ws-body');
+      const bodyView = document.getElementById('detail-body');
+      const toolbar = document.getElementById('ws-toolbar');
+      const toggleBtn = document.getElementById('ws-mode-toggle-btn');
+      const linkWrap = document.getElementById('ws-link-wrap');
+      const linkCard = document.getElementById('detail-link-card');
+      const tagsEl = document.getElementById('detail-tags');
+      const backlinksWrap = document.getElementById('detail-backlinks-wrap');
+      const backlinksEl = document.getElementById('detail-backlinks');
+
+      if (isWorkspaceEditMode) {
+        bodyTa.classList.remove('hidden');
+        toolbar.classList.remove('hidden');
+        bodyView.classList.add('hidden');
+        linkCard.classList.add('hidden');
+        tagsEl.classList.add('hidden');
+        backlinksWrap.classList.add('hidden');
+        linkWrap.classList.toggle('hidden', n.type !== 'idea');
+        toggleBtn.textContent = '表示';
+      } else {
+        bodyTa.classList.add('hidden');
+        toolbar.classList.add('hidden');
+        linkWrap.classList.add('hidden');
+        bodyView.classList.remove('hidden');
+        tagsEl.classList.remove('hidden');
+        bodyView.innerHTML = formatBodyHtml(n.body || '') || '<p class="text-xs text-inkMuted">（ここをタップして編集）</p>';
+        toggleBtn.textContent = '編集';
+
+        if (n.linkUrl) {
+          let host = n.linkUrl;
+          try { host = new URL(n.linkUrl).hostname.replace(/^www\./, ''); } catch (e) {}
+          const label = host.includes('drive.google.com') ? 'Googleドライブのファイルを開く' : 'リンク / ファイルを開く';
+          linkCard.innerHTML = `<a href="${escapeHtml(n.linkUrl)}" target="_blank" rel="noopener" class="flex items-center justify-between gap-3 bg-canvas hover:bg-surfaceSub border border-line rounded-xl px-4 py-2.5 transition-colors"><div class="flex items-center gap-2.5 min-w-0"><i data-lucide="file-text" class="w-4 h-4 text-accent shrink-0"></i><div class="min-w-0"><p class="text-xs font-medium text-ink truncate">${label}</p><p class="text-[10px] text-inkMuted truncate">${escapeHtml(host)}</p></div></div><i data-lucide="external-link" class="w-3.5 h-3.5 text-inkMuted shrink-0"></i></a>`;
+          linkCard.classList.remove('hidden');
+        } else {
+          linkCard.classList.add('hidden');
+        }
+
+        tagsEl.innerHTML = (n.tags || []).map(t => `<button onclick="closeDetail();switchView('notes');activeTagFilter='${escapeHtml(t)}';renderNotes();" class="text-xs text-inkSub bg-surfaceSub hover:bg-line px-2.5 py-0.5 rounded-full">#${escapeHtml(t)}</button>`).join('');
+
+        if (n.title && n.title.trim()) {
+          const refToken = `[[${n.title.trim()}]]`;
+          const linkingNotes = state.notes.filter(other => other.id !== n.id && (other.body || '').includes(refToken));
+          if (linkingNotes.length) {
+            backlinksWrap.classList.remove('hidden');
+            backlinksEl.innerHTML = linkingNotes.map(ln => `
+              <button onclick="openDetail('${ln.id}', false)" class="text-xs text-ink bg-canvas border border-line hover:bg-surfaceSub px-3 py-1 rounded-xl flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-3 h-3 text-inkMuted"></i>
+                <span>${escapeHtml(ln.title || ln.date)}</span>
+              </button>
+            `).join('');
+          } else {
+            backlinksWrap.classList.add('hidden');
+          }
+        } else {
+          backlinksWrap.classList.add('hidden');
+        }
+      }
+      renderWorkspaceImages(n);
+      lucide.createIcons();
     }
 
     function insertMd(prefix, suffix = '') {
-      const ta = document.getElementById('ed-body');
+      const ta = document.getElementById('ws-body');
+      if (!ta) return;
       const start = ta.selectionStart, end = ta.selectionEnd;
-      const sel = ta.value.slice(start, end);
-      ta.value = ta.value.slice(0, start) + prefix + sel + suffix + ta.value.slice(end);
+      const selected = ta.value.slice(start, end);
+      ta.value = ta.value.slice(0, start) + prefix + selected + suffix + ta.value.slice(end);
       ta.focus();
-      ta.selectionStart = ta.selectionEnd = start + prefix.length + sel.length;
+      ta.selectionStart = ta.selectionEnd = start + prefix.length + selected.length;
+      scheduleAutoSave();
     }
 
-    function handleImageUpload(event) {
+    function extractInlineTags(text) {
+      const tags = new Set();
+      (text || '').split('\n').forEach(line => {
+        if (/^\s*#{1,6}\s+/.test(line)) return;
+        const withoutUrls = line.replace(/https?:\/\/[^\s]+/g, '');
+        const matches = withoutUrls.matchAll(/(?:^|\s)#([^\s#.,、。!！?？\[\]()（）]+)/g);
+        for (const m of matches) {
+          if (m[1]) tags.add(m[1].trim());
+        }
+      });
+      return Array.from(tags);
+    }
+
+    function renderWorkspaceImages(n) {
+      const wrap = document.getElementById('ws-images');
+      const imgs = n.images || [];
+      if (!imgs.length) { wrap.innerHTML = ''; return; }
+      wrap.innerHTML = imgs.map((src, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-line">
+          <img src="${src}" class="w-full max-h-64 object-cover">
+          ${isWorkspaceEditMode ? `<button onclick="removeWorkspaceImage(${idx})" class="absolute top-1.5 right-1.5 bg-ink/70 text-white rounded-full p-1"><i data-lucide="x" class="w-3 h-3"></i></button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function handleWorkspaceImageUpload(event) {
+      const n = state.notes.find(item => item.id === currentDetailNoteId);
       const file = event.target.files[0];
-      if (!file) return;
-      if (editingImages.length >= 2) { showToast('写真は最大2枚までです'); return; }
+      if (!n || !file) return;
+      if (!Array.isArray(n.images)) n.images = [];
+      if (n.images.length >= 2) { showToast('写真は最大2枚までです'); return; }
       const reader = new FileReader();
       reader.onload = e => {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
           const scale = Math.min(1, 900 / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
+          canvas.width = img.width * scale; canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          editingImages.push(canvas.toDataURL('image/jpeg', 0.72));
-          renderEditorImages();
+          n.images.push(canvas.toDataURL('image/jpeg', 0.72));
+          saveData();
+          renderWorkspaceImages(n);
+          lucide.createIcons();
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
       event.target.value = '';
     }
-    function renderEditorImages() {
-      document.getElementById('ed-images-preview').innerHTML = editingImages.map((src, idx) => `
-        <div class="relative rounded-xl overflow-hidden border border-line">
-          <img src="${src}" class="w-full h-32 object-cover">
-          <button onclick="editingImages.splice(${idx},1);renderEditorImages()" class="absolute top-1.5 right-1.5 bg-ink/70 text-white rounded-full p-1"><i data-lucide="x" class="w-3 h-3"></i></button>
-        </div>
-      `).join('');
+
+    function removeWorkspaceImage(idx) {
+      const n = state.notes.find(item => item.id === currentDetailNoteId);
+      if (!n || !Array.isArray(n.images)) return;
+      n.images.splice(idx, 1);
+      saveData();
+      renderWorkspaceImages(n);
       lucide.createIcons();
     }
 
-    function saveNote() {
-      const title = document.getElementById('ed-title').value.trim();
-      const body = document.getElementById('ed-body').value.trim();
-      const linkUrl = currentEditorType === 'idea' ? document.getElementById('ed-link-url').value.trim() : '';
-      const date = document.getElementById('ed-date').value || todayStr;
-      const tags = document.getElementById('ed-tags').value.split(',').map(s => s.trim()).filter(Boolean);
-      const isPublic = currentEditorType === 'article' && document.getElementById('ed-is-public').checked;
-      if (!title && !body && !editingImages.length) { showToast('内容を入力してください'); return; }
-      if (editingNoteId) {
-        const idx = state.notes.findIndex(x => x.id === editingNoteId);
-        if (idx >= 0) state.notes[idx] = { ...state.notes[idx], type: currentEditorType, title, body, linkUrl, date, tags, images: editingImages, isPublic };
-      } else {
-        state.notes.unshift({ id: 'n_' + Date.now(), type: currentEditorType, title, body, linkUrl, date, tags, images: editingImages, isPublic, pinned: false });
-      }
-      saveData();
-      closeEditor();
-      showToast('保存しました');
-      if (currentView === 'home') renderHome();
-      if (currentView === 'notes') renderNotes();
+    function scheduleAutoSave() {
+      clearTimeout(wsAutoSaveTimer);
+      wsAutoSaveTimer = setTimeout(autoSaveWorkspace, 400);
     }
 
-    function deleteEditingNote() {
-      if (!editingNoteId) return;
-      state.notes = state.notes.filter(n => n.id !== editingNoteId);
-      saveData();
-      closeEditor();
-      showToast('削除しました');
-      if (currentView === 'home') renderHome();
-      if (currentView === 'notes') renderNotes();
-    }
-
-    function openDetail(noteId) {
-      const n = state.notes.find(item => item.id === noteId);
+    function autoSaveWorkspace() {
+      if (!currentDetailNoteId) return;
+      const n = state.notes.find(item => item.id === currentDetailNoteId);
       if (!n) return;
-      currentDetailNoteId = n.id;
-      if (!openDetailTabIds.includes(n.id)) {
-        openDetailTabIds.push(n.id);
-        if (openDetailTabIds.length > 6) openDetailTabIds.shift();
-      }
+      n.title = document.getElementById('ws-title').value;
+      n.date = document.getElementById('ws-date').value || todayStr;
+      n.body = document.getElementById('ws-body').value;
+      n.linkUrl = n.type === 'idea' ? document.getElementById('ws-link-url').value.trim() : '';
+      n.tags = extractInlineTags(n.body);
+      saveData();
       renderDetailTabs();
-      isDetailMapMode = false;
-      document.getElementById('detail-meta').textContent = `${labelOfType(n.type)} · ${n.date}${n.isPublic ? ' · 閲覧共有中' : ''}`;
-      document.getElementById('detail-title').textContent = n.title || '';
-
-      // 論文・資料リンクカード
-      const linkCard = document.getElementById('detail-link-card');
-      if (n.linkUrl && /^https?:\/\//i.test(n.linkUrl)) {
-        let host = n.linkUrl;
-        try { host = new URL(n.linkUrl).hostname.replace(/^www\./, ''); } catch (e) {}
-        linkCard.innerHTML = `<a href="${escapeHtml(n.linkUrl)}" target="_blank" rel="noopener" class="flex items-center gap-3 bg-canvas border border-line hover:border-inkSub/50 rounded-xl px-3.5 py-2.5 transition-colors">
-          <i data-lucide="file-text" class="w-4 h-4 text-accent shrink-0"></i>
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-medium text-ink">ファイル / 論文を開く</div>
-            <div class="text-[11px] text-inkMuted truncate">${escapeHtml(host)}</div>
-          </div>
-          <i data-lucide="external-link" class="w-3.5 h-3.5 text-inkMuted shrink-0"></i>
-        </a>`;
-        linkCard.classList.remove('hidden');
-      } else {
-        linkCard.innerHTML = '';
-        linkCard.classList.add('hidden');
-      }
-
-      document.getElementById('detail-images').innerHTML = (n.images || []).map(src => `<img src="${src}" class="w-full rounded-xl border border-line object-cover">`).join('');
-      document.getElementById('detail-body').innerHTML = formatBodyHtml(n.body || '');
-      document.getElementById('detail-body').classList.remove('hidden');
-      document.getElementById('detail-map-wrap').classList.add('hidden');
-      document.getElementById('detail-map-toggle').textContent = 'マップ表示';
-      document.getElementById('detail-tags').innerHTML = (n.tags || []).map(t => `<span class="text-xs text-inkSub bg-surfaceSub px-2.5 py-0.5 rounded-full">#${escapeHtml(t)}</span>`).join('');
-      document.getElementById('detail-edit-btn').onclick = () => { closeDetail(); openEditor(n.id); };
-
-      // バックリンク
-      const blWrap = document.getElementById('detail-backlinks-wrap');
-      const blCon = document.getElementById('detail-backlinks');
-      const backlinks = n.title ? state.notes.filter(other => other.id !== n.id && (other.body || '').includes(`[[${n.title}]]`)) : [];
-      if (backlinks.length) {
-        blCon.innerHTML = backlinks.map(b => `<button onclick="openDetail('${b.id}')" class="w-full text-left text-xs bg-canvas hover:bg-surfaceSub border border-line rounded-xl px-3 py-2 flex items-center justify-between"><span class="font-medium text-ink truncate">${escapeHtml(b.title || b.body.slice(0, 24))}</span><span class="text-[10px] text-inkMuted ml-2 shrink-0">${b.date}</span></button>`).join('');
-        blWrap.classList.remove('hidden');
-      } else {
-        blWrap.classList.add('hidden');
-      }
-
-      document.getElementById('detail-modal').classList.remove('hidden');
-      lucide.createIcons();
     }
 
-    function closeDetail() { document.getElementById('detail-modal').classList.add('hidden'); }
+    function deleteWorkspaceNote() {
+      if (!currentDetailNoteId) return;
+      const id = currentDetailNoteId;
+      state.notes = state.notes.filter(n => n.id !== id);
+      openDetailTabs = openDetailTabs.filter(t => t !== id);
+      saveData();
+      showToast('削除しました');
+      if (openDetailTabs.length > 0) {
+        openDetail(openDetailTabs[openDetailTabs.length - 1], true);
+      } else {
+        currentDetailNoteId = null;
+        document.getElementById('detail-modal').classList.add('hidden');
+      }
+      if (currentView === 'home') renderHome();
+      if (currentView === 'notes') renderNotes();
+    }
+
     function renderDetailTabs() {
       const bar = document.getElementById('detail-tabs-bar');
-      // 削除済みメモを除外
-      openDetailTabIds = openDetailTabIds.filter(id => state.notes.some(x => x.id === id));
-      if (openDetailTabIds.length <= 1) {
+      openDetailTabs = openDetailTabs.filter(id => state.notes.some(n => n.id === id));
+      if (openDetailTabs.length <= 1) {
         bar.classList.add('hidden');
         bar.innerHTML = '';
         return;
       }
       bar.classList.remove('hidden');
-      bar.innerHTML = openDetailTabIds.map(id => {
-        const item = state.notes.find(x => x.id === id);
-        if (!item) return '';
+      bar.innerHTML = openDetailTabs.map(id => {
+        const note = state.notes.find(n => n.id === id);
+        if (!note) return '';
         const isActive = id === currentDetailNoteId;
-        const label = escapeHtml((item.title || item.body.slice(0, 12) || '無題').slice(0, 14));
+        const label = escapeHtml((note.title || note.body || '無題').slice(0, 12));
         return `
-          <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-t-lg text-[11px] border-t border-x shrink-0 cursor-pointer transition-colors ${isActive ? 'bg-surface border-line text-ink font-medium -mb-[1px]' : 'bg-surfaceSub/50 border-transparent text-inkMuted hover:text-ink'}">
-            <span onclick="openDetail('${id}')" class="truncate max-w-[110px]">${label}</span>
-            <button onclick="event.stopPropagation(); closeDetailTab('${id}')" class="hover:text-red-600 ml-0.5 leading-none">×</button>
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-t-xl border border-b-0 text-xs whitespace-nowrap cursor-pointer transition-colors ${isActive ? 'bg-surface border-line text-ink font-medium' : 'bg-surfaceSub/50 border-transparent text-inkMuted hover:text-ink'}" onclick="openDetail('${id}', isWorkspaceEditMode)">
+            <span>${label}</span>
+            <button onclick="event.stopPropagation(); closeDetailTab('${id}')" class="hover:text-red-500 p-0.5 rounded"><i data-lucide="x" class="w-3 h-3"></i></button>
           </div>
         `;
       }).join('');
     }
-    function closeDetailTab(tabId) {
-      openDetailTabIds = openDetailTabIds.filter(id => id !== tabId);
-      if (currentDetailNoteId === tabId) {
-        if (openDetailTabIds.length > 0) {
-          openDetail(openDetailTabIds[openDetailTabIds.length - 1]);
-        } else {
-          closeDetail();
-        }
+
+    function closeDetailTab(id) {
+      if (currentDetailNoteId === id) autoSaveWorkspace();
+      openDetailTabs = openDetailTabs.filter(t => t !== id);
+      if (currentDetailNoteId === id) {
+        if (openDetailTabs.length > 0) openDetail(openDetailTabs[openDetailTabs.length - 1], isWorkspaceEditMode);
+        else closeDetail();
       } else {
         renderDetailTabs();
+        lucide.createIcons();
       }
     }
-    function togglePinCurrentDetail() {
-      const n = state.notes.find(x => x.id === currentDetailNoteId);
-      if (!n) return;
-      n.pinned = !n.pinned;
-      saveData();
-      showToast(n.pinned ? 'ピン留めしました' : 'ピン留めを解除しました');
+
+    function closeDetail() {
+      autoSaveWorkspace();
+      const ws = document.getElementById('detail-modal');
+      ws.style.height = '';
+      ws.style.top = '';
+      ws.classList.add('hidden');
       if (currentView === 'home') renderHome();
+      if (currentView === 'notes') renderNotes();
     }
 
-    function formatInlineMd(raw) {
-      let html = escapeHtml(raw);
-      // 太字 **text**
+    function formatInlineMd(text) {
+      let html = escapeHtml(text);
       html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-ink">$1</strong>');
-      // 内部リンク [[title]]
-      html = html.replace(/\[\[([^\]]+)\]\]/g, (_, t) => {
-        const target = state.notes.find(x => x.title === t);
-        return target
-          ? `<button onclick="openDetail('${target.id}')" class="text-accent underline decoration-accent/50 hover:text-ink font-medium">${escapeHtml(t)}</button>`
-          : `<span class="text-inkMuted">[[${escapeHtml(t)}]]</span>`;
-      });
-      // URLカード
+      html = html.replace(/`([^`]+)`/g, '<code class="bg-canvas border border-line/70 px-1 py-0.5 rounded text-xs font-mono">$1</code>');
+      html = html.replace(/\[\[([^\]]+)\]\]/g, (_, name) => `<button onclick="jumpToNoteByTitle('${escapeHtml(name)}')" class="text-accent underline decoration-accent/40 hover:decoration-accent font-medium">${escapeHtml(name)}</button>`);
       html = html.replace(/(https?:\/\/[^\s<]+)/g, url => {
         let host = url;
         try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) {}
         return `<a href="${url}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 bg-canvas border border-line rounded-lg px-2 py-0.5 text-xs text-accent hover:underline"><img src="https://www.google.com/s2/favicons?domain=${host}&sz=32" class="w-3.5 h-3.5 rounded-sm">${escapeHtml(host)}</a>`;
       });
+      html = html.replace(/(^|\s)#([^\s#<.,、。!！?？\[\]()（）]+)/g, (_, lead, tag) => {
+        return `${lead}<button onclick="closeDetail();switchView('notes');activeTagFilter='${escapeHtml(tag)}';renderNotes();" class="inline-block text-accent bg-surfaceSub/80 hover:bg-surfaceSub px-1.5 py-0.5 rounded-md text-xs font-medium">#${escapeHtml(tag)}</button>`;
+      });
       return html;
     }
 
     function formatBodyHtml(text) {
-      const lines = (text || '').split('\n');
-      return lines.map(line => {
-        if (/^###\s+/.test(line)) {
-          return `<h4 class="text-sm font-semibold text-ink pt-2">${formatInlineMd(line.replace(/^###\s+/, ''))}</h4>`;
-        }
-        if (/^##\s+/.test(line)) {
-          return `<h3 class="text-base font-semibold text-ink pt-2 border-b border-line/60 pb-1">${formatInlineMd(line.replace(/^##\s+/, ''))}</h3>`;
-        }
-        if (/^#\s+/.test(line)) {
-          return `<h2 class="text-lg font-semibold text-ink pt-2">${formatInlineMd(line.replace(/^#\s+/, ''))}</h2>`;
-        }
-        if (/^>\s?/.test(line)) {
-          return `<blockquote class="border-l-2 border-accent/60 pl-3 py-0.5 text-inkSub italic bg-canvas/50 rounded-r-lg">${formatInlineMd(line.replace(/^>\s?/, ''))}</blockquote>`;
-        }
-        const cbMatch = line.match(/^(\s*)[-*]\s+\[([ xX])\]\s+(.*)$/);
-        if (cbMatch) {
-          const checked = cbMatch[2].toLowerCase() === 'x';
-          const pad = cbMatch[1].length * 8;
-          return `<div class="flex items-start gap-2" style="padding-left:${pad}px"><span class="mt-1 inline-flex w-3.5 h-3.5 rounded border items-center justify-center text-[10px] shrink-0 ${checked ? 'bg-ink border-ink text-white' : 'border-inkMuted/70'}">${checked ? '✓' : ''}</span><span class="${checked ? 'line-through text-inkMuted' : ''}">${formatInlineMd(cbMatch[3])}</span></div>`;
-        }
-        const liMatch = line.match(/^(\s*)[-*]\s+(.*)$/);
-        if (liMatch) {
-          const pad = liMatch[1].length * 10;
-          return `<div class="flex items-start gap-2" style="padding-left:${pad}px"><span class="text-inkMuted shrink-0">•</span><span>${formatInlineMd(liMatch[2])}</span></div>`;
-        }
-        if (!line.trim()) return `<div class="h-2"></div>`;
-        return `<div>${formatInlineMd(line)}</div>`;
+      return (text || '').split('\n').map(line => {
+        const trim = line.trim();
+        if (!trim) return '<div class="h-2"></div>';
+        if (trim.startsWith('## ')) return `<h3 class="text-base md:text-lg font-semibold text-ink pt-3 pb-1 border-b border-line/60">${formatInlineMd(trim.slice(3))}</h3>`;
+        if (trim.startsWith('# ')) return `<h2 class="text-lg md:text-xl font-semibold text-ink pt-3 pb-1">${formatInlineMd(trim.slice(2))}</h2>`;
+        if (trim.startsWith('> ')) return `<blockquote class="border-l-2 border-accent/60 pl-3 py-0.5 text-inkSub italic bg-canvas/50 rounded-r-lg">${formatInlineMd(trim.slice(2))}</blockquote>`;
+        if (trim.startsWith('- [x] ') || trim.startsWith('- [X] ')) return `<div class="flex items-start gap-2 pl-1"><span class="mt-0.5 text-accent font-bold">☑</span><span class="line-through text-inkMuted">${formatInlineMd(trim.slice(6))}</span></div>`;
+        if (trim.startsWith('- [ ] ')) return `<div class="flex items-start gap-2 pl-1"><span class="mt-0.5 text-inkMuted">☐</span><span>${formatInlineMd(trim.slice(6))}</span></div>`;
+        if (trim.startsWith('- ') || trim.startsWith('* ')) return `<div class="flex items-start gap-2 pl-1"><span class="text-inkMuted">•</span><span>${formatInlineMd(trim.slice(2))}</span></div>`;
+        return `<p>${formatInlineMd(line)}</p>`;
       }).join('');
     }
 
-    // ソフトウェアキーボード表示時にエディタの高さを可視領域へフィットさせる
-    function initEditorViewportSync() {
-      if (!window.visualViewport) return;
-      const modal = document.getElementById('editor-modal');
-      const sync = () => {
-        if (modal.classList.contains('hidden')) {
-          modal.style.height = '';
-          modal.style.top = '';
-          return;
-        }
-        modal.style.height = `${window.visualViewport.height}px`;
-        modal.style.top = `${window.visualViewport.offsetTop}px`;
-      };
-      window.visualViewport.addEventListener('resize', sync);
-      window.visualViewport.addEventListener('scroll', sync);
+    function jumpToNoteByTitle(title) {
+      const target = state.notes.find(n => (n.title || '').trim() === title.trim());
+      if (target) openDetail(target.id, false);
+      else showToast(`「${title}」は見つかりませんでした`);
     }
 
     // =========================================================================
-    // 5. マインドマップ（全画面・自由パン＆ピンチ・Undo・直接編集）
+    // 全画面マインドマップ（自由パン＆ピンチズーム＆兄弟バグ修正＆Undo）
     // =========================================================================
-    function toggleDetailMapMode() {
-      const n = state.notes.find(x => x.id === currentDetailNoteId);
+    function openMindmapFullscreen(noteId) {
+      const n = state.notes.find(item => item.id === noteId);
       if (!n) return;
-      isDetailMapMode = !isDetailMapMode;
-      document.getElementById('detail-body').classList.toggle('hidden', isDetailMapMode);
-      document.getElementById('detail-map-wrap').classList.toggle('hidden', !isDetailMapMode);
-      document.getElementById('detail-map-toggle').textContent = isDetailMapMode ? '文章に戻す' : 'マップ表示';
-      if (isDetailMapMode) {
-        const tree = parseMindmapTree(n.body || '', n.title || '中心');
-        document.getElementById('detail-map-canvas').innerHTML = renderMindmapSvg(tree, false);
-        lucide.createIcons();
-      }
-    }
-
-    function openMindmapFullscreen() {
-      const n = state.notes.find(x => x.id === currentDetailNoteId);
-      if (!n) return;
+      mmNoteId = noteId;
+      mmSelectedNodeLine = null;
       mmUndoStack = [];
-      updateMmUndoBtn();
-      mmSelectedNodeLine = -1;
-      mmLines = (n.body || '- 新しい枝').split('\n');
-      document.getElementById('mm-fs-textarea').value = mmLines.join('\n');
+      mmLines = (n.body || '').split('\n').filter(l => l.trim() !== '');
+      if (!mmLines.length) mmLines = [`- ${n.title || '中心テーマ'}`];
+      document.getElementById('mm-fs-title').textContent = n.title || 'マインドマップ';
       document.getElementById('mm-node-toolbar').classList.add('hidden');
-      document.getElementById('mm-text-editor-wrap').classList.add('hidden');
       document.getElementById('mindmap-fullscreen-modal').classList.remove('hidden');
-      mmResetView();
-      redrawMmFullscreen();
+      updateUndoBtn();
+      resetMmZoom();
+      renderMmFullscreen();
       lucide.createIcons();
     }
 
-    function closeMindmapFullscreen() {
-      document.getElementById('mindmap-fullscreen-modal').classList.add('hidden');
+    function closeMindmapFullscreen() { document.getElementById('mindmap-fullscreen-modal').classList.add('hidden'); }
+    function saveMmAndClose() {
+      const n = state.notes.find(item => item.id === mmNoteId);
+      if (n) { n.body = mmLines.join('\n'); n.tags = extractInlineTags(n.body); saveData(); openDetail(n.id, isWorkspaceEditMode); showToast('マインドマップを保存しました'); }
+      closeMindmapFullscreen();
     }
 
     function pushMmUndo() {
-      mmUndoStack.push(mmLines.join('\n'));
+      mmUndoStack.push([...mmLines]);
       if (mmUndoStack.length > 30) mmUndoStack.shift();
-      updateMmUndoBtn();
+      updateUndoBtn();
     }
+
     function mmUndo() {
       if (!mmUndoStack.length) return;
-      const prev = mmUndoStack.pop();
-      mmLines = prev.split('\n');
-      document.getElementById('mm-fs-textarea').value = prev;
-      mmSelectedNodeLine = -1;
+      mmLines = mmUndoStack.pop();
+      mmSelectedNodeLine = null;
       document.getElementById('mm-node-toolbar').classList.add('hidden');
-      updateMmUndoBtn();
-      redrawMmFullscreen();
+      updateUndoBtn();
+      renderMmFullscreen();
+      showToast('1つ前に戻しました');
     }
-    function updateMmUndoBtn() {
+
+    function updateUndoBtn() {
       const btn = document.getElementById('mm-undo-btn');
       if (btn) btn.disabled = mmUndoStack.length === 0;
     }
 
-    function toggleMmTextEditor() {
-      document.getElementById('mm-text-editor-wrap').classList.toggle('hidden');
-    }
-    function onMmTextareaInput() {
-      mmLines = document.getElementById('mm-fs-textarea').value.split('\n');
-      redrawMmFullscreen();
-    }
-    function mmInsertBullet() {
-      pushMmUndo();
-      const ta = document.getElementById('mm-fs-textarea');
-      const pos = ta.selectionStart;
-      ta.value = ta.value.slice(0, pos) + '\n- ' + ta.value.slice(pos);
-      onMmTextareaInput();
-    }
-    function mmIndentLine(dir) {
-      pushMmUndo();
-      const ta = document.getElementById('mm-fs-textarea');
-      const lineIdx = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
-      const lines = ta.value.split('\n');
-      if (dir > 0) lines[lineIdx] = '  ' + lines[lineIdx];
-      else lines[lineIdx] = lines[lineIdx].replace(/^ {1,2}/, '');
-      ta.value = lines.join('\n');
-      onMmTextareaInput();
-    }
+    function getMmLineLevel(line) { return Math.floor((line.match(/^\s*/)[0].length) / 2); }
 
-    function saveMindmapFromFullscreen() {
-      const n = state.notes.find(x => x.id === currentDetailNoteId);
-      if (!n) return;
-      n.body = mmLines.join('\n');
-      saveData();
-      showToast('マインドマップを保存しました');
-      const tree = parseMindmapTree(n.body, n.title || '中心');
-      document.getElementById('detail-map-canvas').innerHTML = renderMindmapSvg(tree, false);
-      document.getElementById('detail-body').innerHTML = formatBodyHtml(n.body);
-      closeMindmapFullscreen();
-    }
+    function renderMmFullscreen() {
+      const nodesEl = document.getElementById('mm-fs-nodes');
+      const svgEl = document.getElementById('mm-fs-svg');
+      const nodeW = 160, nodeH = 44, colGap = 210, rowGap = 62, padX = 48, padY = 48;
+      const positions = [], stack = [], edges = [];
 
-    function parseMindmapTree(text, rootTitle) {
-      const root = { text: rootTitle, lineIdx: -1, children: [] };
-      const stack = [{ indent: -1, node: root }];
-      text.split('\n').forEach((raw, idx) => {
-        if (!raw.trim()) return;
-        const m = raw.match(/^(\s*)(?:[-*]\s+)?(.*)$/);
-        const indent = m[1].length;
-        const content = m[2].trim();
-        if (!content) return;
-        const node = { text: content, lineIdx: idx, children: [] };
-        while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();
-        stack[stack.length - 1].node.children.push(node);
-        stack.push({ indent, node });
+      mmLines.forEach((raw, idx) => {
+        const level = getMmLineLevel(raw);
+        const label = raw.replace(/^\s*([-*+]|\d+\.)\s*/, '').trim() || '(空)';
+        const x = padX + level * colGap;
+        const y = padY + idx * rowGap;
+        positions.push({ idx, level, label, x, y });
+        while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
+        if (stack.length) edges.push({ from: stack[stack.length - 1], to: { x, y } });
+        stack.push({ level, x, y });
       });
-      return root;
-    }
 
-    function renderMindmapSvg(root, interactive) {
-      const nodes = [], edges = [];
-      let yCursor = 24;
-      function layout(node, depth) {
-        const x = 24 + depth * 170;
-        let y;
-        if (!node.children.length) {
-          y = yCursor;
-          yCursor += 52;
-        } else {
-          const childYs = node.children.map(c => layout(c, depth + 1));
-          y = (childYs[0] + childYs[childYs.length - 1]) / 2;
-          node.children.forEach((c, i) => edges.push({ x1: x + 136, y1: y + 17, x2: x + 170, y2: childYs[i] + 17 }));
-        }
-        nodes.push({ ...node, x, y });
-        return y;
-      }
-      layout(root, 0);
-      const maxX = Math.max(400, ...nodes.map(n => n.x + 170));
-      const maxY = Math.max(240, yCursor + 24);
-      const edgeSvg = edges.map(e => `<path d="M${e.x1},${e.y1} C${(e.x1 + e.x2) / 2},${e.y1} ${(e.x1 + e.x2) / 2},${e.y2} ${e.x2},${e.y2}" fill="none" stroke="#CBBBA9" stroke-width="2"/>`).join('');
-      const nodeSvg = nodes.map(n => {
-        const isSel = interactive && n.lineIdx === mmSelectedNodeLine && n.lineIdx >= 0;
-        const fill = n.lineIdx === -1 ? '#5C4A3B' : (isSel ? '#EFE6DC' : '#FCF9F6');
-        const textFill = n.lineIdx === -1 ? '#FFFFFF' : '#3B322A';
-        const stroke = isSel ? '#3B322A' : '#DDD2C5';
-        const click = interactive && n.lineIdx >= 0 ? `onclick="selectMmNode(${n.lineIdx})"` : '';
-        return `<g ${click} style="cursor:${interactive && n.lineIdx >= 0 ? 'pointer' : 'default'}"><rect x="${n.x}" y="${n.y}" width="136" height="34" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${isSel ? 2.5 : 1.5}"/><text x="${n.x + 68}" y="${n.y + 21}" text-anchor="middle" font-size="11" fill="${textFill}">${escapeHtml(n.text.slice(0, 12))}</text></g>`;
+      const maxX = Math.max(...positions.map(p => p.x)) + nodeW + padX * 2;
+      const maxY = Math.max(...positions.map(p => p.y)) + nodeH + padY * 2;
+      const stage = document.getElementById('mm-fs-stage');
+      stage.style.width = maxX + 'px'; stage.style.height = maxY + 'px';
+      svgEl.setAttribute('width', maxX); svgEl.setAttribute('height', maxY);
+      svgEl.innerHTML = edges.map(e => {
+        const x1 = e.from.x + nodeW, y1 = e.from.y + nodeH / 2;
+        const x2 = e.to.x, y2 = e.to.y + nodeH / 2;
+        const cx = (x1 + x2) / 2;
+        return `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="#C5B6A6" stroke-width="2" />`;
       }).join('');
-      return `<svg width="${maxX}" height="${maxY}" viewBox="0 0 ${maxX} ${maxY}">${edgeSvg}${nodeSvg}</svg>`;
+
+      nodesEl.innerHTML = positions.map(p => `
+        <button data-line="${p.idx}" onclick="selectMmNode(${p.idx})" class="mm-node-card absolute px-3 py-2 rounded-xl bg-surface border border-line text-left text-xs text-ink truncate ${mmSelectedNodeLine === p.idx ? 'selected' : ''}" style="left:${p.x}px; top:${p.y}px; width:${nodeW}px; height:${nodeH}px;">
+          ${escapeHtml(p.label)}
+        </button>
+      `).join('');
     }
 
-    function redrawMmFullscreen() {
-      const n = state.notes.find(x => x.id === currentDetailNoteId);
-      const tree = parseMindmapTree(mmLines.join('\n'), n?.title || '中心');
-      document.getElementById('mm-fs-transform').innerHTML = renderMindmapSvg(tree, true);
-    }
-
-    function selectMmNode(lineIdx) {
-      mmSelectedNodeLine = lineIdx;
+    function selectMmNode(idx) {
+      mmSelectedNodeLine = idx;
       document.getElementById('mm-node-toolbar').classList.remove('hidden');
-      redrawMmFullscreen();
+      renderMmFullscreen();
+    }
+
+    function mmAddChildNode() {
+      if (mmSelectedNodeLine === null) return;
+      openMmInputModal('子枝を追加', '', text => {
+        pushMmUndo();
+        const level = getMmLineLevel(mmLines[mmSelectedNodeLine]);
+        mmLines.splice(mmSelectedNodeLine + 1, 0, `${'  '.repeat(level + 1)}- ${text}`);
+        renderMmFullscreen();
+      });
+    }
+
+    function mmAddSiblingNode() {
+      if (mmSelectedNodeLine === null) return;
+      openMmInputModal('兄弟を追加', '', text => {
+        pushMmUndo();
+        const level = getMmLineLevel(mmLines[mmSelectedNodeLine]);
+        let insertIdx = mmSelectedNodeLine + 1;
+        while (insertIdx < mmLines.length && getMmLineLevel(mmLines[insertIdx]) > level) insertIdx++;
+        mmLines.splice(insertIdx, 0, `${'  '.repeat(level)}- ${text}`);
+        renderMmFullscreen();
+      });
+    }
+
+    function mmEditSelectedNode() {
+      if (mmSelectedNodeLine === null) return;
+      const raw = mmLines[mmSelectedNodeLine];
+      const prefix = raw.match(/^\s*([-*+]|\d+\.)?\s*/)[0];
+      const current = raw.slice(prefix.length);
+      openMmInputModal('ノードを編集', current, text => {
+        pushMmUndo();
+        mmLines[mmSelectedNodeLine] = `${prefix || '- '}${text}`;
+        renderMmFullscreen();
+      });
+    }
+
+    function mmDeleteSelectedNode() {
+      if (mmSelectedNodeLine === null || mmLines.length <= 1) return;
+      pushMmUndo();
+      const level = getMmLineLevel(mmLines[mmSelectedNodeLine]);
+      let endIdx = mmSelectedNodeLine + 1;
+      while (endIdx < mmLines.length && getMmLineLevel(mmLines[endIdx]) > level) endIdx++;
+      mmLines.splice(mmSelectedNodeLine, endIdx - mmSelectedNodeLine);
+      mmSelectedNodeLine = null;
+      document.getElementById('mm-node-toolbar').classList.add('hidden');
+      renderMmFullscreen();
+    }
+
+    function applyMmTransform() {
+      document.getElementById('mm-fs-stage').style.transform = `translate(${mmPanX}px, ${mmPanY}px) scale(${mmScale})`;
+      document.getElementById('mm-zoom-reset-btn').textContent = `${Math.round(mmScale * 100)}%`;
+    }
+
+    function resetMmZoom() { mmScale = 1; mmPanX = 0; mmPanY = 0; applyMmTransform(); }
+
+    function initMmGestures() {
+      const canvas = document.getElementById('mm-fs-canvas');
+      let isPanning = false, startX = 0, startY = 0, originX = 0, originY = 0;
+      let pinchStartDist = 0, pinchStartScale = 1;
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          isPanning = false;
+          pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          pinchStartScale = mmScale;
+        } else if (e.touches.length === 1) {
+          isPanning = true;
+          startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+          originX = mmPanX; originY = mmPanY;
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          mmScale = Math.min(2.5, Math.max(0.4, pinchStartScale * (dist / pinchStartDist)));
+          applyMmTransform();
+        } else if (isPanning && e.touches.length === 1) {
+          e.preventDefault();
+          mmPanX = originX + (e.touches[0].clientX - startX);
+          mmPanY = originY + (e.touches[0].clientY - startY);
+          applyMmTransform();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', () => { isPanning = false; pinchStartDist = 0; });
+
+      canvas.addEventListener('mousedown', e => {
+        if (e.target.closest('button')) return;
+        isPanning = true;
+        startX = e.clientX; startY = e.clientY;
+        originX = mmPanX; originY = mmPanY;
+      });
+      window.addEventListener('mousemove', e => {
+        if (!isPanning) return;
+        mmPanX = originX + (e.clientX - startX);
+        mmPanY = originY + (e.clientY - startY);
+        applyMmTransform();
+      });
+      window.addEventListener('mouseup', () => { isPanning = false; });
     }
 
     function openMmInputModal(title, initial, cb) {
       mmInputCallback = cb;
       document.getElementById('mm-input-title').textContent = title;
-      const f = document.getElementById('mm-input-field');
-      f.value = initial || '';
+      const field = document.getElementById('mm-input-field');
+      field.value = initial;
       document.getElementById('mm-input-modal').classList.remove('hidden');
-      setTimeout(() => f.focus(), 50);
+      setTimeout(() => field.focus(), 50);
     }
     function closeMmInputModal() { document.getElementById('mm-input-modal').classList.add('hidden'); }
-    function confirmMmInputModal() {
+    function confirmMmInput() {
       const val = document.getElementById('mm-input-field').value.trim();
       closeMmInputModal();
       if (val && mmInputCallback) mmInputCallback(val);
     }
 
-    function mmAddChildNode() {
-      if (mmSelectedNodeLine < 0) return;
-      openMmInputModal('子枝を追加', '', val => {
-        pushMmUndo();
-        const curIndent = (mmLines[mmSelectedNodeLine].match(/^(\s*)/)[1] || '').length;
-        mmLines.splice(mmSelectedNodeLine + 1, 0, ' '.repeat(curIndent + 2) + '- ' + val);
-        document.getElementById('mm-fs-textarea').value = mmLines.join('\n');
-        redrawMmFullscreen();
-      });
-    }
-
-    function mmAddSiblingNode() {
-      if (mmSelectedNodeLine < 0) return;
-      openMmInputModal('兄弟を追加', '', val => {
-        pushMmUndo();
-        const curIndent = (mmLines[mmSelectedNodeLine].match(/^(\s*)/)[1] || '').length;
-        let insertIdx = mmSelectedNodeLine + 1;
-        while (insertIdx < mmLines.length) {
-          const line = mmLines[insertIdx];
-          if (!line.trim()) { insertIdx++; continue; }
-          const indent = (line.match(/^(\s*)/)[1] || '').length;
-          if (indent <= curIndent) break;
-          insertIdx++;
-        }
-        mmLines.splice(insertIdx, 0, ' '.repeat(curIndent) + '- ' + val);
-        document.getElementById('mm-fs-textarea').value = mmLines.join('\n');
-        redrawMmFullscreen();
-      });
-    }
-
-    function mmRenameSelectedNode() {
-      if (mmSelectedNodeLine < 0) return;
-      const m = mmLines[mmSelectedNodeLine].match(/^(\s*(?:[-*]\s+)?)(.*)$/);
-      openMmInputModal('ノード名を編集', m[2], val => {
-        pushMmUndo();
-        mmLines[mmSelectedNodeLine] = m[1] + val;
-        document.getElementById('mm-fs-textarea').value = mmLines.join('\n');
-        redrawMmFullscreen();
-      });
-    }
-
-    function mmDeleteSelectedNode() {
-      if (mmSelectedNodeLine < 0) return;
-      pushMmUndo();
-      mmLines.splice(mmSelectedNodeLine, 1);
-      mmSelectedNodeLine = -1;
-      document.getElementById('mm-node-toolbar').classList.add('hidden');
-      document.getElementById('mm-fs-textarea').value = mmLines.join('\n');
-      redrawMmFullscreen();
-    }
-
-    function mmApplyTransform() {
-      document.getElementById('mm-fs-transform').style.transform = `translate(${mmTx}px, ${mmTy}px) scale(${mmScale})`;
-      document.getElementById('mm-zoom-label').textContent = Math.round(mmScale * 100) + '%';
-    }
-    function mmResetView() { mmScale = 1; mmTx = 24; mmTy = 24; mmApplyTransform(); }
-
-    function initMmGestures() {
-      const vp = document.getElementById('mm-fs-viewport');
-      let dragging = false, startX = 0, startY = 0, baseTx = 0, baseTy = 0;
-      let pinchStartDist = 0, pinchStartScale = 1;
-      vp.addEventListener('touchstart', e => {
-        if (e.touches.length === 2) {
-          dragging = false;
-          pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-          pinchStartScale = mmScale;
-        } else if (e.touches.length === 1) {
-          dragging = true;
-          startX = e.touches[0].clientX; startY = e.touches[0].clientY;
-          baseTx = mmTx; baseTy = mmTy;
-        }
-      }, { passive: true });
-      vp.addEventListener('touchmove', e => {
-        if (e.touches.length === 2 && pinchStartDist > 0) {
-          const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-          mmScale = Math.min(2.5, Math.max(0.4, pinchStartScale * (dist / pinchStartDist)));
-          mmApplyTransform();
-        } else if (dragging && e.touches.length === 1) {
-          mmTx = baseTx + (e.touches[0].clientX - startX);
-          mmTy = baseTy + (e.touches[0].clientY - startY);
-          mmApplyTransform();
-        }
-      }, { passive: true });
-      vp.addEventListener('touchend', () => { dragging = false; pinchStartDist = 0; });
-      vp.addEventListener('mousedown', e => { dragging = true; startX = e.clientX; startY = e.clientY; baseTx = mmTx; baseTy = mmTy; });
-      window.addEventListener('mousemove', e => { if (!dragging) return; mmTx = baseTx + (e.clientX - startX); mmTy = baseTy + (e.clientY - startY); mmApplyTransform(); });
-      window.addEventListener('mouseup', () => { dragging = false; });
-    }
-
     // =========================================================================
-    // 6. 設定
+    // 設定・管理
     // =========================================================================
     function renderSettings() {
       updateAuthUI();
@@ -1549,7 +1442,7 @@
       document.getElementById('settings-habits-list').innerHTML = state.habits.map(h => `
         <div class="flex items-center justify-between bg-canvas px-3.5 py-2.5 rounded-xl border border-line">
           <span class="text-sm text-ink">${escapeHtml(h.title)}</span>
-          <button onclick="deleteHabit('${h.id}')" class="text-xs text-inkMuted hover:text-red-600">削除</button>
+          <button onclick="state.habits=state.habits.filter(x=>x.id!=='${h.id}');saveData();renderSettings();" class="text-xs text-inkMuted hover:text-red-500">削除</button>
         </div>
       `).join('');
     }
@@ -1559,20 +1452,15 @@
       const title = input.value.trim();
       if (!title) return;
       state.habits.push({ id: 'h_' + Date.now(), title, startDate: todayStr, targetDays: 30, completedDates: [] });
-      input.value = '';
-      saveData();
-      renderSettings();
-      showToast('新しい30日習慣を追加しました');
+      input.value = ''; saveData(); renderSettings(); showToast('習慣を追加しました');
     }
-    function deleteHabit(id) { state.habits = state.habits.filter(h => h.id !== id); saveData(); renderSettings(); }
     function exportData() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = `folio_backup_${todayStr}.json`; a.click();
-      URL.revokeObjectURL(url);
+      const a = document.createElement('a'); a.href = url; a.download = `folio_backup_${todayStr}.json`; a.click(); URL.revokeObjectURL(url);
       showToast('バックアップを書き出しました');
     }
+
     function labelOfType(type) { return { diary: '日記', idea: 'リーフ', article: '記事' }[type] || 'メモ'; }
     function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
   </script>
