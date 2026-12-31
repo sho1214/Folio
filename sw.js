@@ -1,5 +1,5 @@
 // Folio オフライン対応 Service Worker
-const CACHE_NAME = 'folio-cache-v12';
+const CACHE_NAME = 'folio-cache-v13';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
