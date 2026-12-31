@@ -351,7 +351,7 @@
           <div id="ws-link-wrap" class="hidden">
             <input type="url" id="ws-link-url" oninput="autoSaveWorkspace()" placeholder="Googleドライブ・論文URL（任意）" class="w-full text-xs bg-canvas border border-line rounded-xl px-3.5 py-2.5 text-ink placeholder:text-inkMuted focus:outline-none focus:border-accent">
           </div>
-          <textarea id="ws-body" oninput="autoSaveWorkspace()" rows="14" placeholder="ここに自由に書き留める...（#タグ で自動タグ付け / [[タイトル]] でリンク）" class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent resize-none"></textarea>
+          <textarea id="ws-body" oninput="autoSaveWorkspace()" onkeydown="handleWorkspaceBodyKeydown(event)" rows="14" placeholder="ここに自由に書き留める...（#タグ で自動タグ付け / [[タイトル]] でリンク）" class="w-full text-sm md:text-base leading-relaxed text-ink placeholder:text-inkMuted/70 focus:outline-none bg-transparent resize-none"></textarea>
           <div id="ws-images-preview" class="grid grid-cols-2 gap-3"></div>
         </div>
 
@@ -1266,6 +1266,41 @@
         saveData();
         status.textContent = '保存済み';
       }, 300);
+    }
+
+    function handleWorkspaceBodyKeydown(event) {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      const ta = event.target;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      if (start !== end) return;
+
+      const value = ta.value;
+      const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+      const currentLineBeforeCursor = value.slice(lineStart, start);
+
+      // チェックリスト（- [ ] / - [x]）、箇条書き（- ）、引用（> ）を判定
+      const match = currentLineBeforeCursor.match(/^(\s*)(- \[[ xX]\] |- |> )(.*)$/);
+      if (!match) return;
+
+      const indent = match[1];
+      const marker = match[2];
+      const content = match[3];
+
+      event.preventDefault();
+
+      // 記号だけの空行でEnterを押したらリストを終了して記号を消す
+      if (content.trim() === '') {
+        ta.value = value.slice(0, lineStart) + value.slice(start);
+        ta.setSelectionRange(lineStart, lineStart);
+      } else {
+        const nextMarker = marker.startsWith('- [') ? '- [ ] ' : marker;
+        const insertion = `\n${indent}${nextMarker}`;
+        ta.value = value.slice(0, start) + insertion + value.slice(end);
+        const nextPos = start + insertion.length;
+        ta.setSelectionRange(nextPos, nextPos);
+      }
+      autoSaveWorkspace();
     }
 
     function insertMd(prefix, suffix = '') {
